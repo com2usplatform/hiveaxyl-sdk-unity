@@ -17,9 +17,6 @@ namespace Hive.Axyl.Auth
     /// <summary>
     /// Hive game player authentication service
     /// - Provides social login (Provider) linking, Guest login, Username login, and account linking/unlinking.
-    /// - Every success response is wrapped in the AxylResponse envelope (data, meta).
-    /// - Every error response is returned as RFC 9457 Problem Details (application/problem+json); a business error tells its cause apart by the code field.
-    /// - Every business error is returned as HTTP 400, with the cause in the code field. This service does not return 401/403/404/5xx, and the format above does not apply to those responses.
     /// </summary>
     public partial interface IAuthService
     {
@@ -41,6 +38,7 @@ namespace Hive.Axyl.Auth
         /// List Providers
         /// </summary>
         Task<AuthGetProviderListResult> GetProviderListAsync(
+            GetProviderListRequest request,
             ApiCallContext? context = null);
 
         /// <summary>
@@ -82,6 +80,7 @@ namespace Hive.Axyl.Auth
         /// Logout
         /// </summary>
         Task<AuthLogoutPlayerResult> LogoutPlayerAsync(
+            LogoutPlayerRequest request,
             ApiCallContext? context = null);
 
         /// <summary>
@@ -123,12 +122,14 @@ namespace Hive.Axyl.Auth
         /// Get player usage restriction status
         /// </summary>
         Task<AuthGetBlockStatusResult> GetBlockStatusAsync(
+            GetBlockStatusRequest request,
             ApiCallContext? context = null);
 
         /// <summary>
         /// Delete the account for this game
         /// </summary>
         Task<AuthWithdrawPlayerResult> WithdrawPlayerAsync(
+            WithdrawPlayerRequest request,
             ApiCallContext? context = null);
     }
 }

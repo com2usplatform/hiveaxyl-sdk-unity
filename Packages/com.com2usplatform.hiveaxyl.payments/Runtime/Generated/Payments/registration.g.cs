@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Payments
 {
     /// <summary>Registers the Payments capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class PaymentsRegistration
+    public static partial class PaymentsRegistration
     {
         /// <summary>Registers <see cref="IPaymentsService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddPayments(this IHiveBuilder builder)
         {
-            builder.Register<IPaymentsService>(
-                r => new PaymentsService(r.Resolve<ITransport>(), "https://commerce-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddPayments("https://commerce-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="IPaymentsService"/> bound to the shared
@@ -31,8 +29,13 @@ namespace Hive.Axyl.Payments
         {
             builder.Register<IPaymentsService>(
                 r => new PaymentsService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
 
         /// <summary>
         /// Registers <see cref="IPaymentsService"/> on this capability's sandbox host
@@ -50,9 +53,7 @@ namespace Hive.Axyl.Payments
                 ? "https://sandbox-commerce-api.hiveaxyl.com"
                 : "https://commerce-api.hiveaxyl.com";
 
-            builder.Register<IPaymentsService>(
-                r => new PaymentsService(r.Resolve<ITransport>(), baseUrl));
-            return builder;
+            return builder.AddPayments(baseUrl);
         }
     }
 }

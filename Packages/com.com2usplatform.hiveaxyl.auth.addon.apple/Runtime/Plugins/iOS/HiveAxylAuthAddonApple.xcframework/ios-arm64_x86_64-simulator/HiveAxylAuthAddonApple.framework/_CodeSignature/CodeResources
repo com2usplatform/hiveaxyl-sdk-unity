@@ -10,11 +10,11 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		EqYf0T40IEg/7nCUHoAM/6GQA/Q=
+		uKrlBkt8bSOPupar8Y1DlEKc2pE=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		/nLykN3/B6BsBl3GTxxERk9TkCU=
+		tYkASRAguuiKDckb9/MBzpw6u7Y=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
@@ -22,15 +22,15 @@
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		/nLykN3/B6BsBl3GTxxERk9TkCU=
+		tYkASRAguuiKDckb9/MBzpw6u7Y=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		FkavlIFVk7CxD0P6c1Ckvdf6OHQ=
+		YqDgBs+y6VoPvgCF2xhEDfD7HE4=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		49r/33lW/+PUWdNLReQHuVmC3w4=
+		vvXTAyN5ewFikzo2B1QOI30WAOI=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
@@ -38,11 +38,11 @@
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		49r/33lW/+PUWdNLReQHuVmC3w4=
+		vvXTAyN5ewFikzo2B1QOI30WAOI=
 		</data>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		OHVmu4qNaYC40NqkjjwxCmlQOac=
+		2ku4QOcDueqK9Y2VVEsm6Ipx/ek=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -62,7 +62,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			L+jhtYM15+kn7pDJlHEnBob33QhXGz1laKUZ9sBnNpU=
+			jGUrLIWyKhW7oMmmkP9OP9bxZ69OTH5V41ZU5KLBZPc=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
@@ -76,21 +76,21 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			L+jhtYM15+kn7pDJlHEnBob33QhXGz1laKUZ9sBnNpU=
+			jGUrLIWyKhW7oMmmkP9OP9bxZ69OTH5V41ZU5KLBZPc=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			dghMlLv70xwUwnnhO9eKyRZ9J5j8oRfD78aqx3XvFBA=
+			f/5y3LK3DNcXM777JIgi9MSKmJhyivttnRneiXYULV0=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			hik7ixTMtLjbtDdZATN+5rh6yTOXpqcLdSsGJE7F/P8=
+			w4WGEQAjWCx+5uHsEVUWzb06L7o1wGkUtCH7ozhr8wk=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
@@ -104,14 +104,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			hik7ixTMtLjbtDdZATN+5rh6yTOXpqcLdSsGJE7F/P8=
+			w4WGEQAjWCx+5uHsEVUWzb06L7o1wGkUtCH7ozhr8wk=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylAuthAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			gUs6STR4fSbELV3OoUpnBua5y1VMIuqzatEf5yL8f6I=
+			jwsPUBUCA5tvq6SI82rkox4NykNek7vf5whHoIIfko4=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>

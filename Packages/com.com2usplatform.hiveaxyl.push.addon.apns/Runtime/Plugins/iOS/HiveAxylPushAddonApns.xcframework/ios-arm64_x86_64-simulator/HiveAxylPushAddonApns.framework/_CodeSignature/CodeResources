@@ -4,121 +4,121 @@
 <dict>
 	<key>files</key>
 	<dict>
-		<key>Headers/HiveAxylPushAddonApns-Swift.h</key>
+		<key>Headers/HiveAxylPushAddonAPNS-Swift.h</key>
 		<data>
-		afbT7lsuqHSJwRsjM8wKAuQByn4=
+		RzW5AD6EukU761q+HS56FfEGatA=
 		</data>
 		<key>Info.plist</key>
 		<data>
-		MpAqilXIsR+qtd6YBiU0a489Hzs=
+		VgrbVs6vw1zJXId8Ya2ro424JQU=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		mXV3BPnSDeny+AcI99oORwS60Ak=
+		6HfyWd/9t0UCcTZS6ANSUH0Jyb8=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		DU2s1Q6r24M7iUXQ/NMyMpNoEys=
+		yBMA85wcrsVk9gni+81itqbFsOI=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		mXV3BPnSDeny+AcI99oORwS60Ak=
+		6HfyWd/9t0UCcTZS6ANSUH0Jyb8=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		7HAELZSUvr8C4cxB1DQ5z0wDmKM=
+		S0gjyFV9Noh7mpG4ybk4I55B+dg=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		ak3u/0IyNuN+nuBDc6m3UOkXQYE=
+		wG73heDXhH8tHrx6KiG0hS0iqtQ=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		6RhLJsgIP4hdlMcv71Yzi1LSG3Y=
+		//gJpcIP/SWwR80FFIE2toEB4YI=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		ak3u/0IyNuN+nuBDc6m3UOkXQYE=
+		wG73heDXhH8tHrx6KiG0hS0iqtQ=
 		</data>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		0CPKv5y5/W0Rm7kptdipa58SCP4=
+		yZDk//Wqt8uFT+iyuz4uu9IS3ww=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
-		WiCuXat7LDjpcsPYzwKURwDwy44=
+		tX3oGX7kb3tpJNm119RDUnBCEt0=
 		</data>
 	</dict>
 	<key>files2</key>
 	<dict>
-		<key>Headers/HiveAxylPushAddonApns-Swift.h</key>
+		<key>Headers/HiveAxylPushAddonAPNS-Swift.h</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			sS/zQthckPoZGEEvTug/jmxkd373Ylu7l6fGXm+gvfM=
+			k/5A9GB9mxu7xbLnVOLuB3SK0XlmsYNJyOHwX1B504w=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			xWhQLtwTG9ig3GCVjUXPbrxOYFRGZi2R1kOkJK4xoJA=
+			piEf6KsPkEozlNmG3NZexjVu78Aj2UMkvSgs3whK75A=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			931f0VvB4vUHmXvFv3a97xPX28kASQJo+iJHg/7ihn4=
+			165pN5k2njK9Dt4P5fSLh/OlBwykDaPjbgRysxU7d+c=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			xWhQLtwTG9ig3GCVjUXPbrxOYFRGZi2R1kOkJK4xoJA=
+			piEf6KsPkEozlNmG3NZexjVu78Aj2UMkvSgs3whK75A=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			6o3drPhk0xRYcOGScC4l7jb4oSMX5/nGlk7DwBERQXE=
+			i5yRdMELiHhQjBA4zTfzlkgYqGBwiXu3rEaqdUwKbhg=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			89XdRKX/N6HvVPWZs1AmaeYcpSwroTh7D1I7lbB2XZ0=
+			mypdkUV0lOcn9Vwg5tl1MNa/YXlWkAFLMUHmyOdMo8I=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2siO8Q/6aGT9NVHwsxmKb62AIZjWKJipxQrL20MVmoY=
+			rGkVuVCwXFUnosHdorSBWXUHSpko4v+OBCJLWopgy7U=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			89XdRKX/N6HvVPWZs1AmaeYcpSwroTh7D1I7lbB2XZ0=
+			mypdkUV0lOcn9Vwg5tl1MNa/YXlWkAFLMUHmyOdMo8I=
 			</data>
 		</dict>
-		<key>Modules/HiveAxylPushAddonApns.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
+		<key>Modules/HiveAxylPushAddonAPNS.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			04lZc1gPANHljNtaJZN3wKWw4OPGpRjihEiB2DR2ypo=
+			/nVkE3VG2rXzjE6QRuYsEmOwpRXAP5LGlDPUKuPfTHQ=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			h8imeLUytpvTfFI1yCAwAw5UdKR0qLEt9hR1iNpEl2s=
+			vpWE7CbWzTUXy72K7Jfj/ORZNUPL6H7zWt8zkCmwEYs=
 			</data>
 		</dict>
 	</dict>

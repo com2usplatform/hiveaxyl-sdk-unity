@@ -17,20 +17,22 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     /// <summary>
     /// Windows loopback redirect helper. Windows has no OS-provided web auth session
     /// (unlike iOS ASWebAuthenticationSession or Android Custom Tabs), so it uses the
-    /// RFC 8252 §7.3 loopback interface redirection pattern: reserves an ephemeral
-    /// loopback TCP port and returns the redirect URI the App embeds in the OAuth
-    /// authorization URL before calling `IExternalUserAgent.OpenAsync` with the same
-    /// URI.
+    /// loopback interface redirection pattern of RFC 8252 section 7.3: reserves an
+    /// ephemeral loopback TCP port and returns the redirect URI the App embeds in
+    /// the OAuth authorization URL before opening the external user-agent session
+    /// with the same URI. Windows only; on other platforms the redirect scheme or
+    /// origin is fixed and no pre-allocation is needed.
     /// </summary>
-    public partial interface IWindowsLoopbackServiceBridge
+    internal partial interface IWindowsLoopbackServiceBridge
     {
         /// <summary>
         /// Reserves an ephemeral loopback port and pre-binds an HTTP listener, then
         /// returns the redirect URI to embed in the authorization URL. Calling this
-        /// again before `IExternalUserAgent.OpenAsync` releases the previous listener
-        /// and allocates a new port, invalidating the prior URI. Fails when no
-        /// loopback port can be bound, local binding is blocked, or `PathPrefix` is
-        /// malformed.
+        /// again before the external user-agent session opens releases the previous
+        /// listener and allocates a new port, invalidating the prior URI. Fails with
+        /// `HiveErrorCode.ResourceExhausted` when no loopback port can be bound,
+        /// `HiveErrorCode.Unavailable` when local binding is blocked, and
+        /// `HiveErrorCode.InvalidArgument` when the path prefix is malformed.
         /// </summary>
         Task<WindowsLoopbackServiceAllocateLoopbackRedirectUriResult> AllocateLoopbackRedirectUriAsync(
             AllocateLoopbackRedirectUriRequest request,

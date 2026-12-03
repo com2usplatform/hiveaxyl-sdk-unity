@@ -1,4 +1,4 @@
-framework module HiveAxylPushAddonApns {
-  header "HiveAxylPushAddonApns-Swift.h"
+framework module HiveAxylPushAddonAPNS {
+  header "HiveAxylPushAddonAPNS-Swift.h"
   requires objc
 }

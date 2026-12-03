@@ -31,7 +31,6 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">Thrown when <c>PathPrefix</c> is <c>null</c>
         /// (fail-fast — App-side construction error; leave it empty to take the
         /// default callback path).</exception>

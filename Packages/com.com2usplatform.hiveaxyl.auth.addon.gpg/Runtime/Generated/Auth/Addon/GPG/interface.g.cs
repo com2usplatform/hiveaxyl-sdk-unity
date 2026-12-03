@@ -18,15 +18,18 @@ namespace Hive.Axyl.Auth.Addon.GPG
     /// Google Play Games sign-in for Android, wrapping the Play Games Services v2
     /// `GamesSignInClient`. Exposes its authentication-state query, interactive
     /// sign-in, and server-side access-code retrieval as three separate
-    /// operations. Android only.
+    /// operations. The addon never chains them; the game sequences the calls
+    /// itself.
     /// </summary>
-    public partial interface IGooglePlayGamesServiceBridge
+    internal partial interface IGooglePlayGamesServiceBridge
     {
         /// <summary>
         /// `GamesSignInClient.isAuthenticated()` wrapper. Queries the current Play
         /// Games authentication state without showing any UI. Returns
         /// `NotAuthenticated` when the player is not signed in — it never triggers
-        /// the sign-in UI.
+        /// the sign-in UI. `NotAuthenticated` is a typed outcome, not a failure, so
+        /// the app can fall back to `SignIn` without treating it as an error.
+        /// Thread-safe and re-entrant.
         /// </summary>
         Task<GooglePlayGamesServiceIsAuthenticatedResult> IsAuthenticatedAsync(
             IsAuthenticatedRequest request,
@@ -37,7 +40,9 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// picker, or completes silently when the player already has a default Games
         /// account. Returns `UserCanceled` when the player dismisses the sign-in UI,
         /// and `NotAuthenticated` in the rare case the call succeeds but the player
-        /// is still not authenticated.
+        /// is still not authenticated. Thread-safe, but only one sign-in UI session
+        /// may be in flight: a second concurrent call fails with
+        /// `HiveErrorCode.FailedPrecondition`.
         /// </summary>
         Task<GooglePlayGamesServiceSignInResult> SignInAsync(
             SignInRequest request,
@@ -48,7 +53,8 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// two-argument overload only. Retrieves a server-side authorization code the
         /// app forwards to its backend for token exchange. Requires the player to be
         /// authenticated first; returns `NotAuthenticated` when that precondition is
-        /// unmet, in which case the app should call `SignIn` and retry.
+        /// unmet, in which case the app should call `SignIn` and retry. Shows no UI;
+        /// thread-safe and re-entrant.
         /// </summary>
         Task<GooglePlayGamesServiceRequestServerSideAccessResult> RequestServerSideAccessAsync(
             RequestServerSideAccessRequest request,

@@ -112,17 +112,15 @@ namespace Hive.Axyl.Auth
                             return new TokenIssueTokenResult.InvalidGrantRefreshToken(parsed.Body);
                         case "app_not_found":
                             return new TokenIssueTokenResult.AppNotFound(parsed.Body);
-                        case "temporarily_unavailable":
-                            return new TokenIssueTokenResult.TemporarilyUnavailable(parsed.Body);
                         case "invalid_parameter":
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new TokenIssueTokenResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -138,6 +136,115 @@ namespace Hive.Axyl.Auth
                     // forwards the outer ``body`` for the same reason as the UntypedProblem branch — raw is
                     // sourced from ``body``, not ``parsed.Body``.
                     return new TokenIssueTokenResult.Failure(
+                        new HiveError(HiveErrorCode.Internal, "Unclassified response."),
+                        body);
+            }
+        }
+
+        public async Task<TokenIssueTicketResult> IssueTicketAsync(
+            TicketIssueRequest request,
+            ApiCallContext? context = null)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var url = $"{m_baseUrl}/token/v1/ticket/issue";
+            var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
+            httpRequest.Headers["Content-Type"] = "application/json";
+            {
+                var __w = new JsonWriter();
+                request.WriteTo(__w);
+                httpRequest.Body = Encoding.UTF8.GetBytes(__w.ToJsonString());
+            }
+            if (context != null)
+            {
+                httpRequest.Context = context;
+            }
+
+#if UNITY_WEBGL
+            // Resume on the caller's context (required on single-threaded WebGL;
+            // ConfigureAwait(false) here queues to a ThreadPool that never runs).
+            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default);
+#else
+            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default).ConfigureAwait(false);
+#endif
+            if (!sent.IsOk)
+            {
+                return new TokenIssueTicketResult.Failure(sent.Error);
+            }
+
+            var response = sent.Value;
+            string? body = response.Body != null && response.Body.Length > 0
+                ? Encoding.UTF8.GetString(response.Body)
+                : null;
+            string? contentType = response.Headers.TryGetValue("Content-Type", out var __ct) ? __ct : null;
+            var parsed = ResponseParser.Parse(response.StatusCode, contentType, body, null);
+
+            switch (parsed.Kind)
+            {
+                case ParsedResponse.ResponseKind.Success:
+                {
+                    try
+                    {
+                        var __r = new JsonReader(parsed.Body ?? "{}");
+                        __r.Read();
+                        var __data = TicketIssueResponseData.FromJson(__r);
+                        return new TokenIssueTicketResult.Success(__data, parsed.Body);
+                    }
+                    catch (Exception __ex)
+                    {
+                        // The 2xx response is untrusted server input: any deserialization
+                        // failure (malformed JSON body, a missing/unparseable response
+                        // header, numeric overflow, a oneOf discriminator mismatch) must
+                        // surface as a typed failure, not throw out of the capability.
+                        return new TokenIssueTicketResult.Failure(
+                            new HiveError(HiveErrorCode.Internal, "Malformed success response: " + __ex.Message),
+                            parsed.Body);
+                    }
+                }
+                case ParsedResponse.ResponseKind.Outcome:
+                    switch (parsed.OutcomeCode)
+                    {
+                        case "app_not_found":
+                            return new TokenIssueTicketResult.AppNotFound(parsed.Body);
+                        case "invalid_client":
+                            return new TokenIssueTicketResult.InvalidClient(parsed.Body);
+                        case "invalid_gateway_context":
+                            return new TokenIssueTicketResult.InvalidGatewayContext(parsed.Body);
+                        case "app_id_mismatch":
+                            return new TokenIssueTicketResult.AppIdMismatch(parsed.Body);
+                        case "invalid_token":
+                            return new TokenIssueTicketResult.InvalidToken(parsed.Body);
+                        case "ip_blocked":
+                            return new TokenIssueTicketResult.IpBlocked(parsed.Body);
+                        case "ticket_unavailable":
+                            return new TokenIssueTicketResult.TicketUnavailable(parsed.Body);
+                        case "invalid_parameter":
+                        case "missing_field":
+                        case "missing_app_id":
+                            // Declared by this API as common failures, so these are failures
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
+                            return new TokenIssueTicketResult.Failure(
+                                ResponseParser.CommonFailure(response.StatusCode, body), body);
+                        default:
+                            return new TokenIssueTicketResult.UnknownOutcome(parsed.OutcomeCode!, parsed.Body!);
+                    }
+                case ParsedResponse.ResponseKind.UntypedProblem:
+                    // ``parsed.Body`` is null for the UntypedProblem kind, so source
+                    // the raw error body from the outer ``body`` string — otherwise the very
+                    // HTTP error body callers most want to inspect would be dropped.
+                    return new TokenIssueTicketResult.Failure(parsed.UntypedProblem!, body);
+                default:
+                    // Defensive/unreachable (all response kinds are handled above);
+                    // forwards the outer ``body`` for the same reason as the UntypedProblem branch — raw is
+                    // sourced from ``body``, not ``parsed.Body``.
+                    return new TokenIssueTicketResult.Failure(
                         new HiveError(HiveErrorCode.Internal, "Unclassified response."),
                         body);
             }

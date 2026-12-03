@@ -37,6 +37,17 @@ namespace Hive.Axyl.Auth
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthCreateGuestResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var url = $"{m_baseUrl}/auth/v1/guest";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             httpRequest.Headers["Content-Type"] = "application/json";
@@ -102,8 +113,6 @@ namespace Hive.Axyl.Auth
                             return new AuthCreateGuestResult.InvalidGrantKey(parsed.Body);
                         case "grant_required_missing":
                             return new AuthCreateGuestResult.GrantRequiredMissing(parsed.Body);
-                        case "terminate_service":
-                            return new AuthCreateGuestResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthCreateGuestResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -116,11 +125,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthCreateGuestResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -148,6 +157,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLoginGuestResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/guest/login";
@@ -213,8 +233,6 @@ namespace Hive.Axyl.Auth
                     {
                         case "invalid_guest_token":
                             return new AuthLoginGuestResult.InvalidGuestToken(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLoginGuestResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthLoginGuestResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -225,11 +243,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLoginGuestResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -251,8 +269,14 @@ namespace Hive.Axyl.Auth
         }
 
         public async Task<AuthGetProviderListResult> GetProviderListAsync(
+            GetProviderListRequest request,
             ApiCallContext? context = null)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             var url = $"{m_baseUrl}/auth/v1/provider";
             var httpRequest = new HttpRequest(HiveHttpMethod.Get, url);
             // Unauthenticated endpoint: do not inject the ambient session
@@ -308,8 +332,6 @@ namespace Hive.Axyl.Auth
                 case ParsedResponse.ResponseKind.Outcome:
                     switch (parsed.OutcomeCode)
                     {
-                        case "terminate_service":
-                            return new AuthGetProviderListResult.TerminateService(parsed.Body);
                         case "app_not_found":
                             return new AuthGetProviderListResult.AppNotFound(parsed.Body);
                         case "provider_config_not_found":
@@ -318,11 +340,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthGetProviderListResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -350,6 +372,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthExchangeProviderTokenResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/provider/token";
@@ -419,8 +452,6 @@ namespace Hive.Axyl.Auth
                             return new AuthExchangeProviderTokenResult.ProviderTokenExchangeNotSupported(parsed.Body);
                         case "provider_token_error":
                             return new AuthExchangeProviderTokenResult.ProviderTokenError(parsed.Body);
-                        case "terminate_service":
-                            return new AuthExchangeProviderTokenResult.TerminateService(parsed.Body);
                         case "app_not_found":
                             return new AuthExchangeProviderTokenResult.AppNotFound(parsed.Body);
                         case "provider_config_not_found":
@@ -433,11 +464,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthExchangeProviderTokenResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -465,6 +496,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLoginProviderResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/provider/login";
@@ -530,8 +572,6 @@ namespace Hive.Axyl.Auth
                     {
                         case "provider_token_error":
                             return new AuthLoginProviderResult.ProviderTokenError(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLoginProviderResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthLoginProviderResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -548,11 +588,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLoginProviderResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -580,6 +620,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLinkProviderResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/provider/link";
@@ -657,8 +708,6 @@ namespace Hive.Axyl.Auth
                             return new AuthLinkProviderResult.UsernameVerifyFailed(parsed.Body);
                         case "username_already_exists":
                             return new AuthLinkProviderResult.UsernameAlreadyExists(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLinkProviderResult.TerminateService(parsed.Body);
                         case "ip_blocked":
                             return new AuthLinkProviderResult.IpBlocked(parsed.Body);
                         case "app_not_found":
@@ -677,11 +726,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLinkProviderResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -709,6 +758,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthUnlinkProviderResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/provider/unlink";
@@ -776,8 +836,6 @@ namespace Hive.Axyl.Auth
                             return new AuthUnlinkProviderResult.ProviderNotSupported(parsed.Body);
                         case "provider_not_exist":
                             return new AuthUnlinkProviderResult.ProviderNotExist(parsed.Body);
-                        case "terminate_service":
-                            return new AuthUnlinkProviderResult.TerminateService(parsed.Body);
                         case "guest_unlink_blocked":
                             return new AuthUnlinkProviderResult.GuestUnlinkBlocked(parsed.Body);
                         case "last_provider_unlink_blocked":
@@ -790,11 +848,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthUnlinkProviderResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -822,6 +880,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLoginWithAccessTokenResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/session/login";
@@ -885,8 +954,6 @@ namespace Hive.Axyl.Auth
                             return new AuthLoginWithAccessTokenResult.AppIdMismatch(parsed.Body);
                         case "invalid_gateway_context":
                             return new AuthLoginWithAccessTokenResult.InvalidGatewayContext(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLoginWithAccessTokenResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthLoginWithAccessTokenResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -899,11 +966,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLoginWithAccessTokenResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -925,8 +992,14 @@ namespace Hive.Axyl.Auth
         }
 
         public async Task<AuthLogoutPlayerResult> LogoutPlayerAsync(
+            LogoutPlayerRequest request,
             ApiCallContext? context = null)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             var url = $"{m_baseUrl}/auth/v1/session/logout";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             if (context != null)
@@ -982,8 +1055,6 @@ namespace Hive.Axyl.Auth
                             return new AuthLogoutPlayerResult.AppIdMismatch(parsed.Body);
                         case "invalid_gateway_context":
                             return new AuthLogoutPlayerResult.InvalidGatewayContext(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLogoutPlayerResult.TerminateService(parsed.Body);
                         case "app_not_found":
                             return new AuthLogoutPlayerResult.AppNotFound(parsed.Body);
                         case "player_not_found":
@@ -994,11 +1065,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLogoutPlayerResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1026,6 +1097,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthCreateUsernameResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/username";
@@ -1093,8 +1175,6 @@ namespace Hive.Axyl.Auth
                             return new AuthCreateUsernameResult.InvalidGrantKey(parsed.Body);
                         case "grant_required_missing":
                             return new AuthCreateUsernameResult.GrantRequiredMissing(parsed.Body);
-                        case "terminate_service":
-                            return new AuthCreateUsernameResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthCreateUsernameResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -1109,11 +1189,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthCreateUsernameResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1141,6 +1221,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLoginUsernameResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/username/login";
@@ -1206,8 +1297,6 @@ namespace Hive.Axyl.Auth
                     {
                         case "username_verify_failed":
                             return new AuthLoginUsernameResult.UsernameVerifyFailed(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLoginUsernameResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthLoginUsernameResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -1220,11 +1309,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLoginUsernameResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1319,8 +1408,6 @@ namespace Hive.Axyl.Auth
                             return new AuthChangeUsernamePasswordResult.SamePassword(parsed.Body);
                         case "username_verify_failed":
                             return new AuthChangeUsernamePasswordResult.UsernameVerifyFailed(parsed.Body);
-                        case "terminate_service":
-                            return new AuthChangeUsernamePasswordResult.TerminateService(parsed.Body);
                         case "ip_blocked":
                             return new AuthChangeUsernamePasswordResult.IpBlocked(parsed.Body);
                         case "app_not_found":
@@ -1335,11 +1422,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthChangeUsernamePasswordResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1367,6 +1454,17 @@ namespace Hive.Axyl.Auth
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AuthLoginCustomProviderResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/auth/v1/custom/login";
@@ -1434,8 +1532,6 @@ namespace Hive.Axyl.Auth
                             return new AuthLoginCustomProviderResult.InvalidGrantKey(parsed.Body);
                         case "provider_not_supported":
                             return new AuthLoginCustomProviderResult.ProviderNotSupported(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLoginCustomProviderResult.TerminateService(parsed.Body);
                         case "invalid_client_id":
                             return new AuthLoginCustomProviderResult.InvalidClientId(parsed.Body);
                         case "ip_blocked":
@@ -1448,11 +1544,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLoginCustomProviderResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1555,8 +1651,6 @@ namespace Hive.Axyl.Auth
                             return new AuthLinkCustomProviderResult.ProviderOwnedByOther(parsed.Body);
                         case "provider_already_connected":
                             return new AuthLinkCustomProviderResult.ProviderAlreadyConnected(parsed.Body);
-                        case "terminate_service":
-                            return new AuthLinkCustomProviderResult.TerminateService(parsed.Body);
                         case "ip_blocked":
                             return new AuthLinkCustomProviderResult.IpBlocked(parsed.Body);
                         case "app_not_found":
@@ -1569,11 +1663,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthLinkCustomProviderResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1595,8 +1689,14 @@ namespace Hive.Axyl.Auth
         }
 
         public async Task<AuthGetBlockStatusResult> GetBlockStatusAsync(
+            GetBlockStatusRequest request,
             ApiCallContext? context = null)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             var url = $"{m_baseUrl}/auth/v1/block";
             var httpRequest = new HttpRequest(HiveHttpMethod.Get, url);
             if (context != null)
@@ -1652,8 +1752,6 @@ namespace Hive.Axyl.Auth
                             return new AuthGetBlockStatusResult.AppIdMismatch(parsed.Body);
                         case "invalid_gateway_context":
                             return new AuthGetBlockStatusResult.InvalidGatewayContext(parsed.Body);
-                        case "terminate_service":
-                            return new AuthGetBlockStatusResult.TerminateService(parsed.Body);
                         case "app_not_found":
                             return new AuthGetBlockStatusResult.AppNotFound(parsed.Body);
                         case "block_type_not_found":
@@ -1664,11 +1762,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthGetBlockStatusResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1690,8 +1788,14 @@ namespace Hive.Axyl.Auth
         }
 
         public async Task<AuthWithdrawPlayerResult> WithdrawPlayerAsync(
+            WithdrawPlayerRequest request,
             ApiCallContext? context = null)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             var url = $"{m_baseUrl}/auth/v1/player";
             var httpRequest = new HttpRequest(HiveHttpMethod.Delete, url);
             if (context != null)
@@ -1747,8 +1851,6 @@ namespace Hive.Axyl.Auth
                             return new AuthWithdrawPlayerResult.AppIdMismatch(parsed.Body);
                         case "invalid_gateway_context":
                             return new AuthWithdrawPlayerResult.InvalidGatewayContext(parsed.Body);
-                        case "terminate_service":
-                            return new AuthWithdrawPlayerResult.TerminateService(parsed.Body);
                         case "app_not_found":
                             return new AuthWithdrawPlayerResult.AppNotFound(parsed.Body);
                         case "player_not_found":
@@ -1759,11 +1861,11 @@ namespace Hive.Axyl.Auth
                         case "missing_field":
                         case "missing_app_id":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AuthWithdrawPlayerResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

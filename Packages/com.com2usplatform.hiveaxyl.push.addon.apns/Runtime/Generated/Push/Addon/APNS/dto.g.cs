@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Push.Addon.APNS
 {
     /// <summary>
-    /// Request for GetColdStartNotification. Takes no parameters.
+    /// Request for `GetColdStartNotificationAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetColdStartNotificationRequest
@@ -60,25 +60,24 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for GetColdStartNotification. Carries the notification the
-    /// user tapped to launch the app, or an unset notification on a normal launch.
+    /// Success payload for `GetColdStartNotificationAsync`. Carries the notification the
+    /// user tapped to launch the app; `notification` is unset (null) when there was
+    /// nothing to drain, such as on a normal launch.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetColdStartNotificationResponse
     {
         /// <summary>
         /// The tapped notification's payload, or unset when the launch was not a
-        /// notification tap (or the buffer was already drained). Unset means every
-        /// field is its default; test the raw payload JSON for presence — a relayed
-        /// payload always carries it non-empty.
+        /// notification tap (or the buffer was already drained).
         /// </summary>
-        public ApnsNotification Notification { get; set; } = new ApnsNotification();
+        public ApnsNotification? Notification { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("notification");
-            Notification.WriteTo(w);
+            if (Notification == null) { w.WriteNull(); } else { Notification.WriteTo(w); }
             w.WriteEndObject();
         }
 
@@ -113,7 +112,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for GetNotificationSettings. Takes no parameters.
+    /// Request for `GetNotificationSettingsAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetNotificationSettingsRequest
@@ -155,15 +154,15 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for GetNotificationSettings. Carries the current
+    /// Success payload for `GetNotificationSettingsAsync`. Carries the current
     /// notification authorization status.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetNotificationSettingsResponse
     {
         /// <summary>
-        /// UNNotificationSettings.authorizationStatus, passed through raw. The App
-        /// decides what each status means for its UX (— no addon-side interpretation).
+        /// UNNotificationSettings.authorizationStatus, passed through raw. The addon
+        /// does not interpret it; the App decides what each status means for its UX.
         /// </summary>
         public UNAuthorizationStatus AuthorizationStatus { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -206,7 +205,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for GetProviderEnvironment. Takes no parameters.
+    /// Request for `GetProviderEnvironmentAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetProviderEnvironmentRequest
@@ -248,7 +247,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for GetProviderEnvironment. Carries the provider
+    /// Success payload for `GetProviderEnvironmentAsync`. Carries the provider
     /// environment derived from the app's `aps-environment` entitlement.
     /// </summary>
     [Serializable]
@@ -300,7 +299,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for GetToken. Takes no parameters.
+    /// Request for `GetTokenAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetTokenRequest
@@ -342,7 +341,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for GetToken. Carries the registered APNs device token.
+    /// Success payload for `GetTokenAsync`. Carries the registered APNs device token.
     /// </summary>
     [Serializable]
     public partial class APNSServiceGetTokenResponse
@@ -392,7 +391,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for NotifyColdStartNotification.
+    /// Request for `NotifyColdStartNotificationAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyColdStartNotificationRequest
@@ -402,7 +401,7 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// notification userInfo), serialised as a JSON object string. The addon maps
         /// it to an ApnsNotification itself and seeds the single-use cold-start
         /// buffer, so the App passes the payload as-is. An empty string, an empty JSON
-        /// object, or a non-object string is a no-op.
+        /// object, or a non-object string is a no-op. A null value is API misuse.
         /// </summary>
         public string UserInfoJson { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -445,7 +444,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for NotifyColdStartNotification. Empty — the RPC returns no
+    /// Success payload for `NotifyColdStartNotificationAsync`. Empty — the RPC returns no
     /// data.
     /// </summary>
     [Serializable]
@@ -488,7 +487,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for NotifyDidFailToRegister.
+    /// Request for `NotifyDidFailToRegisterAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyDidFailToRegisterRequest
@@ -496,7 +495,8 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// The NSError description from
         /// didFailToRegisterForRemoteNotificationsWithError. Becomes the message of
-        /// the UNAVAILABLE error that fails a pending GetToken.
+        /// the `HiveErrorCode.Unavailable` error that fails a pending GetToken. A null
+        /// value is API misuse.
         /// </summary>
         public string ErrorDescription { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -539,7 +539,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for NotifyDidFailToRegister. Empty — the RPC returns no
+    /// Success payload for `NotifyDidFailToRegisterAsync`. Empty — the RPC returns no
     /// data.
     /// </summary>
     [Serializable]
@@ -582,7 +582,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for NotifyDidReceiveResponse.
+    /// Request for `NotifyDidReceiveResponseAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyDidReceiveResponseRequest
@@ -590,13 +590,15 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// The notification the user acted on, taken from
         /// `UNNotificationResponse.notification` in
-        /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`.
+        /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`. A null
+        /// value is API misuse.
         /// </summary>
         public ApnsNotification Notification { get; set; } = new ApnsNotification();
 
         /// <summary>
         /// UNNotificationResponse.actionIdentifier — the system default-action /
-        /// dismiss-action identifier or a custom action id, passed through raw.
+        /// dismiss-action identifier or a custom action id, passed through raw. A
+        /// null value is API misuse.
         /// </summary>
         public string ActionIdentifier { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -642,7 +644,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for NotifyDidReceiveResponse. Empty — the RPC returns no
+    /// Success payload for `NotifyDidReceiveResponseAsync`. Empty — the RPC returns no
     /// data.
     /// </summary>
     [Serializable]
@@ -685,7 +687,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for NotifyDidRegisterForRemoteNotifications.
+    /// Request for `NotifyDidRegisterForRemoteNotificationsAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyDidRegisterForRemoteNotificationsRequest
@@ -693,7 +695,8 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// The raw APNs device token bytes from
         /// didRegisterForRemoteNotificationsWithDeviceToken. The addon converts it to
-        /// a lowercase hex string. Sensitive — never logged in cleartext.
+        /// a lowercase hex string. A null value is API misuse. Sensitive — never
+        /// logged in cleartext.
         /// </summary>
         public byte[] DeviceToken { get; set; } = System.Array.Empty<byte>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -736,7 +739,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for NotifyDidRegisterForRemoteNotifications. Empty — the
+    /// Success payload for `NotifyDidRegisterForRemoteNotificationsAsync`. Empty — the
     /// RPC returns no data.
     /// </summary>
     [Serializable]
@@ -779,7 +782,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for NotifyWillPresentNotification.
+    /// Request for `NotifyWillPresentNotificationAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyWillPresentNotificationRequest
@@ -787,7 +790,8 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// The notification the system is about to present while the app is in the
         /// foreground, taken from the `notification` argument of
-        /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`.
+        /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`. A null
+        /// value is API misuse.
         /// </summary>
         public ApnsNotification Notification { get; set; } = new ApnsNotification();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -830,7 +834,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for NotifyWillPresentNotification.
+    /// Success payload for `NotifyWillPresentNotificationAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceNotifyWillPresentNotificationResponse
@@ -881,7 +885,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for RequestAuthorization.
+    /// Request for `RequestAuthorizationAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceRequestAuthorizationRequest
@@ -889,7 +893,8 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// The requested authorization options. Maps to UNAuthorizationOptions (a
         /// native OptionSet, modeled as a repeated enum). An empty list requests no
-        /// options (the framework treats that as an empty set).
+        /// options (the framework treats that as an empty set). A null list is API
+        /// misuse.
         /// </summary>
         public IReadOnlyList<UNAuthorizationOption> Options { get; set; } = Array.Empty<UNAuthorizationOption>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -932,7 +937,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for RequestAuthorization. Carries whether the user granted
+    /// Success payload for `RequestAuthorizationAsync`. Carries whether the user granted
     /// the requested notification authorization.
     /// </summary>
     [Serializable]
@@ -940,9 +945,10 @@ namespace Hive.Axyl.Push.Addon.APNS
     {
         /// <summary>
         /// The raw Bool from requestAuthorization(options:) — whether the user
-        /// granted the request. Which specific options were granted is read back via
-        /// GetNotificationSettings, not returned here (mirrors the framework, whose
-        /// completion yields only a Bool).
+        /// granted the request. Which specific options were granted is not returned
+        /// (mirrors the framework, whose completion yields only a Bool);
+        /// GetNotificationSettings returns only the app's overall notification
+        /// authorization status.
         /// </summary>
         public bool Granted { get; set; } = false;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -985,7 +991,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Request for SetBadgeCount.
+    /// Request for `SetBadgeCountAsync`.
     /// </summary>
     [Serializable]
     public partial class APNSServiceSetBadgeCountRequest
@@ -1036,7 +1042,7 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Success payload for SetBadgeCount. Empty — success is conveyed by the absence
+    /// Success payload for `SetBadgeCountAsync`. Empty — success is conveyed by the absence
     /// of an error.
     /// </summary>
     [Serializable]
@@ -1081,6 +1087,12 @@ namespace Hive.Axyl.Push.Addon.APNS
     /// <summary>
     /// Raw mirror of the relevant UNNotificationContent fields. Field interpretation
     /// (deep-link extraction, custom-key routing) is the consumer's responsibility.
+    /// On a cold-start tap the adapter reads the raw payload and fills each field
+    /// with what a UNNotificationContent built from that payload would hold. Values
+    /// a Notification Service Extension changed are not in the payload, so that
+    /// path cannot see them. That path also resolves localized title, subtitle and
+    /// body with the app's Localizable.strings in the app's language, so they differ
+    /// from the text the OS shows when the user set another language for the app.
     /// </summary>
     [Serializable]
     public partial class ApnsNotification
@@ -1101,17 +1113,18 @@ namespace Hive.Axyl.Push.Addon.APNS
         public string Body { get; set; } = string.Empty;
 
         /// <summary>
-        /// UNNotificationContent.badge — the badge number to display. 0 when absent or
-        /// when the payload clears the badge (proto3 default — absent and zero are
-        /// not distinguished).
+        /// UNNotificationContent.badge — the badge number the payload sets. Unset when
+        /// the payload leaves the badge as is; 0 clears it.
         /// </summary>
-        public int Badge { get; set; } = 0;
+        public int? Badge { get; set; } = null;
 
         /// <summary>
-        /// UNNotificationContent.sound — the sound name, or empty for the default /
-        /// no sound.
+        /// The payload's aps.sound value: the sound name, or the name in a
+        /// critical-alert sound dictionary. UNNotificationSound exposes no name, so a
+        /// sound a Notification Service Extension replaced is not reflected. Unset
+        /// when the payload has no sound.
         /// </summary>
-        public string Sound { get; set; } = string.Empty;
+        public string? Sound { get; set; } = null;
 
         /// <summary>
         /// UNNotificationContent.categoryIdentifier.
@@ -1124,14 +1137,16 @@ namespace Hive.Axyl.Push.Addon.APNS
         public string ThreadIdentifier { get; set; } = string.Empty;
 
         /// <summary>
-        /// UNNotificationContent.launchImageName.
+        /// UNNotificationContent.launchImageName. Always empty on macOS, which has no
+        /// such property.
         /// </summary>
         public string LaunchImageName { get; set; } = string.Empty;
 
         /// <summary>
-        /// UNNotificationContent.targetContentIdentifier (iOS 13+). Empty when unset.
+        /// UNNotificationContent.targetContentIdentifier. Unset when the payload has
+        /// none.
         /// </summary>
-        public string TargetContentIdentifier { get; set; } = string.Empty;
+        public string? TargetContentIdentifier { get; set; } = null;
 
         /// <summary>
         /// UNNotificationContent.interruptionLevel (iOS 15+ / macOS 12+).
@@ -1163,9 +1178,9 @@ namespace Hive.Axyl.Push.Addon.APNS
             w.WritePropertyName("body");
             w.WriteValue(Body);
             w.WritePropertyName("badge");
-            w.WriteValue((long)Badge);
+            if (Badge == null) { w.WriteNull(); } else { w.WriteValue((long)Badge.Value); }
             w.WritePropertyName("sound");
-            w.WriteValue(Sound);
+            if (Sound == null) { w.WriteNull(); } else { w.WriteValue(Sound); }
             w.WritePropertyName("categoryIdentifier");
             w.WriteValue(CategoryIdentifier);
             w.WritePropertyName("threadIdentifier");
@@ -1173,7 +1188,7 @@ namespace Hive.Axyl.Push.Addon.APNS
             w.WritePropertyName("launchImageName");
             w.WriteValue(LaunchImageName);
             w.WritePropertyName("targetContentIdentifier");
-            w.WriteValue(TargetContentIdentifier);
+            if (TargetContentIdentifier == null) { w.WriteNull(); } else { w.WriteValue(TargetContentIdentifier); }
             w.WritePropertyName("interruptionLevel");
             w.WriteValue((long)InterruptionLevel);
             w.WritePropertyName("relevanceScore");
@@ -1225,10 +1240,13 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// UIApplication.registerForRemoteNotifications. Resolves once the App
-    /// forwards the OS callback via NotifyDidRegisterForRemoteNotifications,
-    /// returning the APNs device token as a lowercase hex string. Fails
-    /// UNAVAILABLE on the simulator or a didFailToRegister callback.
+    /// `registerForRemoteNotifications()` wrapper. Resolves once the game forwards
+    /// the OS callback through `NotifyDidRegisterForRemoteNotifications`, returning
+    /// the APNs device token as a lowercase hex string. Fails with
+    /// `HiveErrorCode.Unavailable` on the simulator or when the game forwards a
+    /// registration failure through `NotifyDidFailToRegister`, and with
+    /// `HiveErrorCode.FailedPrecondition` and the external code
+    /// `ENTITLEMENT_MISSING` when the `aps-environment` entitlement is absent.
     /// </summary>
     public abstract partial class ApnsServiceGetTokenResult : AxylResultBase
     {
@@ -1288,14 +1306,15 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Reads the aps-environment entitlement and maps it to the provider
-    /// environment (development -&gt; APNS_SANDBOX, production -&gt; APNS). Fails
-    /// FAILED_PRECONDITION when the entitlement is absent (Push Notifications
-    /// capability not enabled). The App passes the result to
-    /// IPushService.UpsertTokenAsync as the provider type, mapped by name
-    /// (ProviderEnvironment.Apns -&gt; UpsertTokenRequestProviderType.Apns,
-    /// ProviderEnvironment.ApnsSandbox -&gt; UpsertTokenRequestProviderType.ApnsSandbox);
-    /// the numeric values of the two enums differ, so do not cast.
+    /// Reads the `aps-environment` entitlement and maps it to the provider
+    /// environment (development to `PROVIDER_ENVIRONMENT_APNS_SANDBOX`, production
+    /// to `PROVIDER_ENVIRONMENT_APNS`). Fails with
+    /// `HiveErrorCode.FailedPrecondition` when the entitlement is absent, that
+    /// is, when the Push Notifications capability is not enabled. The game passes the result to the Push capability's
+    /// `upsertToken` call as `providerType`, mapped by name
+    /// (`PROVIDER_ENVIRONMENT_APNS` to `APNS`, `PROVIDER_ENVIRONMENT_APNS_SANDBOX`
+    /// to `APNS_SANDBOX`); the numeric values of the two enums differ, so do not
+    /// cast.
     /// </summary>
     public abstract partial class ApnsServiceGetProviderEnvironmentResult : AxylResultBase
     {
@@ -1356,14 +1375,13 @@ namespace Hive.Axyl.Push.Addon.APNS
 
     /// <summary>
     /// Drains the single-use cold-start buffer. Returns the notification payload
-    /// the user tapped to launch the app, or an unset notification when there is
-    /// nothing to drain: a normal launch, a second call, an app that never
-    /// relayed the launch payload through NotifyColdStartNotification, or a query
-    /// that ran before that relay completed (relay first, then query). Unset is a
-    /// present message whose fields are all defaults — the reliable presence
-    /// check is the notification's raw payload JSON: a relayed payload always
-    /// carries it non-empty.
-    /// Stateless: the buffer is process-lifetime single-use.
+    /// the user tapped to launch the app. When there is nothing to drain the call
+    /// still succeeds and `notification` is unset (null): a normal launch, a second
+    /// call, an app that never relayed the launch payload through
+    /// `NotifyColdStartNotification`, or a query that ran before that relay
+    /// completed. The addon installs no
+    /// delegate, so the game relays first and queries after. The buffer is
+    /// single-use for the process lifetime.
     /// </summary>
     public abstract partial class ApnsServiceGetColdStartNotificationResult : AxylResultBase
     {
@@ -1423,17 +1441,18 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Requests notification authorization via
-    /// UNUserNotificationCenter.requestAuthorization(options:). Returns the raw
-    /// granted flag; the OS shows its system prompt only on the first call and
-    /// returns the stored decision afterwards. A framework error is surfaced as
-    /// the Error envelope, not as granted = false — except the OS refusal itself:
-    /// iOS answers a refusal with granted = false, while macOS fails the call with
-    /// UNErrorCodeNotificationsNotAllowed once notifications are off for the app.
-    /// Both mean "not permitted", so the addon absorbs the difference and reports
-    /// granted = false on either platform; read GetNotificationSettings for the
-    /// raw status. The authorization set is OS-global, shared with the
-    /// LocalNotification Apple addon.
+    /// `UNUserNotificationCenter.requestAuthorization(options:)` wrapper. Returns
+    /// the raw `granted` flag; the OS shows its system prompt only on the first
+    /// call and returns the stored decision afterwards. A framework error is a
+    /// failure, not `granted` false, except the OS refusal itself: iOS answers a
+    /// refusal with `granted` false, while macOS fails the call with
+    /// `UNErrorCodeNotificationsNotAllowed` once notifications are off for the
+    /// app. Both mean "not permitted", so the addon absorbs the difference and
+    /// reports `granted` false on either platform. Handle a refusal on the
+    /// `granted` false path, not the failure path, and call
+    /// `GetNotificationSettings` for the raw status. The authorization set is
+    /// OS-global; on macOS it is shared with the LocalNotification Apple addon,
+    /// and granting through either applies to both.
     /// </summary>
     public abstract partial class ApnsServiceRequestAuthorizationResult : AxylResultBase
     {
@@ -1493,10 +1512,12 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// UNUserNotificationCenter.setBadgeCount(_:) sets the app-icon badge directly;
-    /// count = 0 clears the badge. This is the app-icon badge as OS-global state,
-    /// distinct from a notification's own badge field — either push addon exposes
-    /// it, and a call through one affects the whole app.
+    /// `UNUserNotificationCenter.setBadgeCount(_:)` wrapper. Sets the app-icon
+    /// badge to `count`; 0 clears it. The app-icon badge is OS-global state,
+    /// shared on macOS with the LocalNotification Apple addon and distinct from a
+    /// notification's own `badge` field, so a call through either addon affects
+    /// the whole app. Tapping a notification does not clear the badge (Apple
+    /// behavior); the game clears it by passing 0.
     /// </summary>
     public abstract partial class ApnsServiceSetBadgeCountResult : AxylResultBase
     {
@@ -1556,10 +1577,10 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Reads the current notification settings via getNotificationSettings,
-    /// exposing the raw UNAuthorizationStatus. The addon performs no "permanently
-    /// blocked" derivation — interpreting the status (e.g. routing the user to
-    /// Settings) is the App's responsibility.
+    /// `getNotificationSettings` wrapper. Reads the current notification settings
+    /// and exposes the raw `UNAuthorizationStatus`. The addon performs no
+    /// "permanently blocked" derivation; interpreting the status, for example
+    /// routing the user to Settings, is the game's responsibility.
     /// </summary>
     public abstract partial class ApnsServiceGetNotificationSettingsResult : AxylResultBase
     {
@@ -1620,8 +1641,9 @@ namespace Hive.Axyl.Push.Addon.APNS
 
     /// <summary>
     /// Game-driven: call from
-    /// application(_:didRegisterForRemoteNotificationsWithDeviceToken:). Resolves
-    /// a pending GetToken and raises the TokenRefreshed event.
+    /// `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` with the
+    /// raw token bytes. Resolves a pending `GetToken` and raises the
+    /// token-refreshed event.
     /// </summary>
     public abstract partial class ApnsServiceNotifyDidRegisterForRemoteNotificationsResult : AxylResultBase
     {
@@ -1682,8 +1704,8 @@ namespace Hive.Axyl.Push.Addon.APNS
 
     /// <summary>
     /// Game-driven: call from
-    /// application(_:didFailToRegisterForRemoteNotificationsWithError:). Fails a
-    /// pending GetToken with UNAVAILABLE.
+    /// `application(_:didFailToRegisterForRemoteNotificationsWithError:)`. Fails
+    /// a pending `GetToken` with `HiveErrorCode.Unavailable`.
     /// </summary>
     public abstract partial class ApnsServiceNotifyDidFailToRegisterResult : AxylResultBase
     {
@@ -1744,10 +1766,10 @@ namespace Hive.Axyl.Push.Addon.APNS
 
     /// <summary>
     /// Game-driven: call from
-    /// userNotificationCenter(_:willPresent:withCompletionHandler:). Raises
-    /// the NotificationPresented event. The Plugin returns no options; the App
-    /// passes its chosen foreground presentation options to the OS completion
-    /// handler inside its own willPresent delegate.
+    /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`. Raises the
+    /// notification-presented event. The addon returns no presentation options;
+    /// the game passes its chosen foreground presentation options to the OS
+    /// completion handler inside its own `willPresent` delegate.
     /// </summary>
     public abstract partial class ApnsServiceNotifyWillPresentNotificationResult : AxylResultBase
     {
@@ -1808,9 +1830,10 @@ namespace Hive.Axyl.Push.Addon.APNS
 
     /// <summary>
     /// Game-driven: call from
-    /// userNotificationCenter(_:didReceive:withCompletionHandler:). Raises
-    /// the NotificationOpened event for a notification the user acted on (tap or
-    /// custom action).
+    /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`. Raises the
+    /// notification-opened event for a notification the user acted on (tap or
+    /// custom action); the event carries the action identifier alongside the
+    /// notification.
     /// </summary>
     public abstract partial class ApnsServiceNotifyDidReceiveResponseResult : AxylResultBase
     {
@@ -1870,20 +1893,27 @@ namespace Hive.Axyl.Push.Addon.APNS
     }
 
     /// <summary>
-    /// Game-driven: the App relays the raw payload of the notification that
-    /// launched the app from a terminated state, once at startup, before its first
-    /// GetColdStartNotification. Seeds the single-use cold-start buffer so that
-    /// first GetColdStartNotification returns it. The addon installs no app or
-    /// notification-center delegate, so the App captures the launch payload itself,
-    /// only when a notification launched the app (so a warm tap is never mistaken
-    /// for it): on iOS from launchOptions[.remoteNotification]; on macOS the
-    /// launching notification's presence is signalled under
-    /// NSApplicationLaunchUserNotificationKey but that response carries no payload,
-    /// so the App takes the payload from the launch tap's
-    /// userNotificationCenter(_:didReceive:withCompletionHandler:), delivered as
+    /// Game-driven: the game relays the raw payload of the notification that
+    /// launched the app from a terminated state, once at startup, before its
+    /// first `GetColdStartNotification`. Seeds the single-use cold-start buffer so
+    /// that first `GetColdStartNotification` returns it. The addon installs no
+    /// app or notification-center delegate and captures nothing on its own, so
+    /// the game captures the launch payload itself, only when a notification
+    /// launched the app (so a warm tap is never mistaken for it). On iOS an app
+    /// that uses scenes (its Info.plist declares `UIApplicationSceneManifest`)
+    /// gets no payload in its launch options: it reads
+    /// `connectionOptions.notificationResponse` in the process's first
+    /// `scene(_:willConnectTo:options:)` call, since a later scene connection can
+    /// carry a warm tap. An app without scenes reads
+    /// `launchOptions[.remoteNotification]`. On macOS the launching
+    /// notification's presence is signalled under
+    /// `NSApplicationLaunchUserNotificationKey` but that response carries no
+    /// payload, so the game takes the payload from the launch tap's
+    /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`, delivered as
     /// launch finishes. On macOS the capture code must be compiled into the app; a
     /// bundle that loads after launch misses the launch notification. An empty
-    /// payload is a no-op — a normal launch must not seed an unset notification.
+    /// payload is a no-op, so a normal launch relays an empty string and seeds
+    /// nothing.
     /// </summary>
     public abstract partial class ApnsServiceNotifyColdStartNotificationResult : AxylResultBase
     {

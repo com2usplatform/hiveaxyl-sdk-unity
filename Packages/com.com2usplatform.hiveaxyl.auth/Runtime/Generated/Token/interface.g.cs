@@ -16,10 +16,7 @@ namespace Hive.Axyl.Auth
 {
     /// <summary>
     /// JWT token issuance and verification service API.
-    /// - Provides OAuth 2.0 based token issuance (authorization_code, refresh_token).
-    /// - Every success response is wrapped in the AxylResponse envelope (data, meta).
-    /// - Every error response is returned as RFC 9457 Problem Details (application/problem+json); business errors are distinguished by the code field.
-    /// - Every business error is returned as HTTP 400.
+    /// - Provides OAuth 2.0 based token issuance. Each grantType variant is described by its request schema under TokenRequest.
     /// </summary>
     public partial interface ITokenService
     {
@@ -28,6 +25,13 @@ namespace Hive.Axyl.Auth
         /// </summary>
         Task<TokenIssueTokenResult> IssueTokenAsync(
             TokenRequest request,
+            ApiCallContext? context = null);
+
+        /// <summary>
+        /// Issue a ticket
+        /// </summary>
+        Task<TokenIssueTicketResult> IssueTicketAsync(
+            TicketIssueRequest request,
             ApiCallContext? context = null);
     }
 }

@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Push.Addon.FCM
 {
     /// <summary>
-    /// Request for `DeleteToken`. Takes no parameters.
+    /// Request for `DeleteTokenAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class DeleteTokenRequest
@@ -60,7 +60,7 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Success payload for `DeleteToken`. Empty — deletion carries no data.
+    /// Success payload for `DeleteTokenAsync`. Empty — deletion carries no data.
     /// </summary>
     [Serializable]
     public partial class DeleteTokenResponse
@@ -108,60 +108,60 @@ namespace Hive.Axyl.Push.Addon.FCM
     public partial class FcmNotification
     {
         /// <summary>
-        /// getTitle().
+        /// getTitle(). Unset when absent.
         /// </summary>
-        public string Title { get; set; } = string.Empty;
+        public string? Title { get; set; } = null;
 
         /// <summary>
-        /// getBody().
+        /// getBody(). Unset when absent.
         /// </summary>
-        public string Body { get; set; } = string.Empty;
+        public string? Body { get; set; } = null;
 
         /// <summary>
-        /// getImageUrl() — Uri rendered as string. Empty when absent.
+        /// getImageUrl() — Uri rendered as string. Unset when absent.
         /// </summary>
-        public string ImageUrl { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; } = null;
 
         /// <summary>
-        /// getIcon().
+        /// getIcon(). Unset when absent.
         /// </summary>
-        public string Icon { get; set; } = string.Empty;
+        public string? Icon { get; set; } = null;
 
         /// <summary>
-        /// getSound().
+        /// getSound(). Unset when absent.
         /// </summary>
-        public string Sound { get; set; } = string.Empty;
+        public string? Sound { get; set; } = null;
 
         /// <summary>
-        /// getTag().
+        /// getTag(). Unset when absent.
         /// </summary>
-        public string Tag { get; set; } = string.Empty;
+        public string? Tag { get; set; } = null;
 
         /// <summary>
-        /// getClickAction().
+        /// getClickAction(). Unset when absent.
         /// </summary>
-        public string ClickAction { get; set; } = string.Empty;
+        public string? ClickAction { get; set; } = null;
 
         /// <summary>
-        /// getChannelId().
+        /// getChannelId(). Unset when absent.
         /// </summary>
-        public string ChannelId { get; set; } = string.Empty;
+        public string? ChannelId { get; set; } = null;
 
         /// <summary>
-        /// getColor() — color string (e.g. "#rrggbb"), not an int.
+        /// getColor() — color string (e.g. "#rrggbb"), not an int. Unset when absent.
         /// </summary>
-        public string Color { get; set; } = string.Empty;
+        public string? Color { get; set; } = null;
 
         /// <summary>
-        /// getLink() — Uri rendered as string. Empty when absent.
+        /// getLink() — Uri rendered as string. Unset when absent.
         /// </summary>
-        public string Link { get; set; } = string.Empty;
+        public string? Link { get; set; } = null;
 
         /// <summary>
         /// Localization key for the notification title, from
-        /// `RemoteMessage.Notification.getTitleLocalizationKey()`. Empty when absent.
+        /// `RemoteMessage.Notification.getTitleLocalizationKey()`. Unset when absent.
         /// </summary>
-        public string TitleLocKey { get; set; } = string.Empty;
+        public string? TitleLocKey { get; set; } = null;
 
         /// <summary>
         /// Arguments substituted into the title localization template, from
@@ -171,9 +171,9 @@ namespace Hive.Axyl.Push.Addon.FCM
 
         /// <summary>
         /// Localization key for the notification body, from
-        /// `RemoteMessage.Notification.getBodyLocalizationKey()`. Empty when absent.
+        /// `RemoteMessage.Notification.getBodyLocalizationKey()`. Unset when absent.
         /// </summary>
-        public string BodyLocKey { get; set; } = string.Empty;
+        public string? BodyLocKey { get; set; } = null;
 
         /// <summary>
         /// Arguments substituted into the body localization template, from
@@ -185,31 +185,31 @@ namespace Hive.Axyl.Push.Addon.FCM
         {
             w.WriteStartObject();
             w.WritePropertyName("title");
-            w.WriteValue(Title);
+            if (Title == null) { w.WriteNull(); } else { w.WriteValue(Title); }
             w.WritePropertyName("body");
-            w.WriteValue(Body);
+            if (Body == null) { w.WriteNull(); } else { w.WriteValue(Body); }
             w.WritePropertyName("imageUrl");
-            w.WriteValue(ImageUrl);
+            if (ImageUrl == null) { w.WriteNull(); } else { w.WriteValue(ImageUrl); }
             w.WritePropertyName("icon");
-            w.WriteValue(Icon);
+            if (Icon == null) { w.WriteNull(); } else { w.WriteValue(Icon); }
             w.WritePropertyName("sound");
-            w.WriteValue(Sound);
+            if (Sound == null) { w.WriteNull(); } else { w.WriteValue(Sound); }
             w.WritePropertyName("tag");
-            w.WriteValue(Tag);
+            if (Tag == null) { w.WriteNull(); } else { w.WriteValue(Tag); }
             w.WritePropertyName("clickAction");
-            w.WriteValue(ClickAction);
+            if (ClickAction == null) { w.WriteNull(); } else { w.WriteValue(ClickAction); }
             w.WritePropertyName("channelId");
-            w.WriteValue(ChannelId);
+            if (ChannelId == null) { w.WriteNull(); } else { w.WriteValue(ChannelId); }
             w.WritePropertyName("color");
-            w.WriteValue(Color);
+            if (Color == null) { w.WriteNull(); } else { w.WriteValue(Color); }
             w.WritePropertyName("link");
-            w.WriteValue(Link);
+            if (Link == null) { w.WriteNull(); } else { w.WriteValue(Link); }
             w.WritePropertyName("titleLocKey");
-            w.WriteValue(TitleLocKey);
+            if (TitleLocKey == null) { w.WriteNull(); } else { w.WriteValue(TitleLocKey); }
             w.WritePropertyName("titleLocArgs");
             w.WriteStartArray(); foreach (var __e in TitleLocArgs) { w.WriteValue(__e); } w.WriteEndArray();
             w.WritePropertyName("bodyLocKey");
-            w.WriteValue(BodyLocKey);
+            if (BodyLocKey == null) { w.WriteNull(); } else { w.WriteValue(BodyLocKey); }
             w.WritePropertyName("bodyLocArgs");
             w.WriteStartArray(); foreach (var __e in BodyLocArgs) { w.WriteValue(__e); } w.WriteEndArray();
             w.WriteEndObject();
@@ -267,25 +267,25 @@ namespace Hive.Axyl.Push.Addon.FCM
     public partial class FcmRemoteMessage
     {
         /// <summary>
-        /// RemoteMessage.getMessageId().
+        /// RemoteMessage.getMessageId(). Unset when Firebase reports none.
         /// </summary>
-        public string MessageId { get; set; } = string.Empty;
+        public string? MessageId { get; set; } = null;
 
         /// <summary>
-        /// `RemoteMessage.getSentTime()` — Unix epoch milliseconds. The engine
-        /// surfaces this as a DateTimeOffset.
+        /// `RemoteMessage.getSentTime()` — when the message was sent. Unset when the
+        /// message carries no sent time.
         /// </summary>
-        public long SentTimeUnixMillis { get; set; } = 0;
+        public System.DateTimeOffset? SentTime { get; set; } = null;
 
         /// <summary>
-        /// RemoteMessage.getFrom().
+        /// RemoteMessage.getFrom(). Unset when Firebase reports none.
         /// </summary>
-        public string From { get; set; } = string.Empty;
+        public string? From { get; set; } = null;
 
         /// <summary>
-        /// RemoteMessage.getCollapseKey().
+        /// RemoteMessage.getCollapseKey(). Unset when Firebase reports none.
         /// </summary>
-        public string CollapseKey { get; set; } = string.Empty;
+        public string? CollapseKey { get; set; } = null;
 
         /// <summary>
         /// RemoteMessage.getPriority() — delivered priority constant
@@ -294,9 +294,9 @@ namespace Hive.Axyl.Push.Addon.FCM
         public int Priority { get; set; } = 0;
 
         /// <summary>
-        /// `RemoteMessage.getTtl()` — seconds. The engine surfaces this as a TimeSpan.
+        /// `RemoteMessage.getTtl()` — the time to live of the message.
         /// </summary>
-        public int TtlSeconds { get; set; } = 0;
+        public System.TimeSpan Ttl { get; set; } = default;
 
         /// <summary>
         /// RemoteMessage.getData() — string-to-string payload map (never null;
@@ -305,29 +305,32 @@ namespace Hive.Axyl.Push.Addon.FCM
         public IReadOnlyDictionary<string, string> Data { get; set; } = new Dictionary<string, string>();
 
         /// <summary>
-        /// RemoteMessage.getNotification() — unset for data-only messages.
+        /// RemoteMessage.getNotification() — unset for data-only messages, and for
+        /// the GetColdStartMessage message: Firebase removes the notification keys
+        /// from the intent that opens the app when its displayed notification is
+        /// tapped.
         /// </summary>
-        public FcmNotification Notification { get; set; } = new FcmNotification();
+        public FcmNotification? Notification { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("messageId");
-            w.WriteValue(MessageId);
-            w.WritePropertyName("sentTimeUnixMillis");
-            w.WriteValue((long)SentTimeUnixMillis);
+            if (MessageId == null) { w.WriteNull(); } else { w.WriteValue(MessageId); }
+            w.WritePropertyName("sentTime");
+            if (SentTime == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)SentTime).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             w.WritePropertyName("from");
-            w.WriteValue(From);
+            if (From == null) { w.WriteNull(); } else { w.WriteValue(From); }
             w.WritePropertyName("collapseKey");
-            w.WriteValue(CollapseKey);
+            if (CollapseKey == null) { w.WriteNull(); } else { w.WriteValue(CollapseKey); }
             w.WritePropertyName("priority");
             w.WriteValue((long)Priority);
-            w.WritePropertyName("ttlSeconds");
-            w.WriteValue((long)TtlSeconds);
+            w.WritePropertyName("ttl");
+            w.WriteValue(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDuration((System.TimeSpan)Ttl));
             w.WritePropertyName("data");
             w.WriteStartObject(); foreach (var __kv in Data) { w.WritePropertyName(__kv.Key.ToString()); w.WriteValue(__kv.Value); } w.WriteEndObject();
             w.WritePropertyName("notification");
-            Notification.WriteTo(w);
+            if (Notification == null) { w.WriteNull(); } else { Notification.WriteTo(w); }
             w.WriteEndObject();
         }
 
@@ -346,11 +349,11 @@ namespace Hive.Axyl.Push.Addon.FCM
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("messageId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MessageId = r.ReadString(); } }
-                else if (r.TokenEquals("sentTimeUnixMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SentTimeUnixMillis = r.ReadInt64(); } }
+                else if (r.TokenEquals("sentTime")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SentTime = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("from")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.From = r.ReadString(); } }
                 else if (r.TokenEquals("collapseKey")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.CollapseKey = r.ReadString(); } }
                 else if (r.TokenEquals("priority")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Priority = (int)r.ReadInt64(); } }
-                else if (r.TokenEquals("ttlSeconds")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.TtlSeconds = (int)r.ReadInt64(); } }
+                else if (r.TokenEquals("ttl")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Ttl = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDuration(r); } }
                 else if (r.TokenEquals("data")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __m = new System.Collections.Generic.Dictionary<string, string>(); if (r.TokenType == JsonTokenType.StartObject) { while (r.Read() && r.TokenType != JsonTokenType.EndObject) { var __k = r.ReadString(); r.Read(); __m[__k] = r.ReadString(); } } o.Data = __m; } }
                 else if (r.TokenEquals("notification")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Notification = FcmNotification.FromJson(r); } }
                 else { r.Read(); r.Skip(); }
@@ -369,7 +372,7 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Request for `GetColdStartMessage`. Takes no parameters.
+    /// Request for `GetColdStartMessageAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class GetColdStartMessageRequest
@@ -411,23 +414,23 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Success payload for `GetColdStartMessage`. The `message` field is unset when
-    /// the app was not launched by a notification tap.
+    /// Success payload for `GetColdStartMessageAsync`. The `message` field is unset when
+    /// there is no unread notification tap to return.
     /// </summary>
     [Serializable]
     public partial class GetColdStartMessageResponse
     {
         /// <summary>
-        /// The tapped notification's payload, or unset when the launch was not a
-        /// notification tap (or the buffer was already drained).
+        /// The tapped notification's payload, or unset when the consumed intent is
+        /// not an FCM notification tap or there is no new tap to return.
         /// </summary>
-        public FcmRemoteMessage Message { get; set; } = new FcmRemoteMessage();
+        public FcmRemoteMessage? Message { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("message");
-            Message.WriteTo(w);
+            if (Message == null) { w.WriteNull(); } else { Message.WriteTo(w); }
             w.WriteEndObject();
         }
 
@@ -462,7 +465,7 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Request for `GetToken`. Takes no parameters.
+    /// Request for `GetTokenAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class GetTokenRequest
@@ -504,7 +507,7 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Success payload for `GetToken`, carrying the FCM registration token.
+    /// Success payload for `GetTokenAsync`, carrying the FCM registration token.
     /// </summary>
     [Serializable]
     public partial class GetTokenResponse
@@ -553,7 +556,11 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// FirebaseMessaging.getToken(). Returns the current FCM registration token.
+    /// `FirebaseMessaging.getToken()` wrapper. Returns the current FCM
+    /// registration token. Each call asks Firebase again; the addon caches
+    /// nothing. Fails with `HiveErrorCode.Unavailable` when Google Play services
+    /// is missing or out of date on the device. The token does not need the notification
+    /// permission, which only decides whether notifications are displayed.
     /// </summary>
     public abstract partial class FcmServiceGetTokenResult : AxylResultBase
     {
@@ -613,8 +620,9 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// FirebaseMessaging.deleteToken(). Discards the local registration token
-    /// (forces re-issue on next getToken / onNewToken). FCM SDK behavior.
+    /// `FirebaseMessaging.deleteToken()` wrapper. Discards the local registration
+    /// token. Firebase issues a new token on the next `GetToken` call or through
+    /// the token-refreshed event.
     /// </summary>
     public abstract partial class FcmServiceDeleteTokenResult : AxylResultBase
     {
@@ -674,10 +682,17 @@ namespace Hive.Axyl.Push.Addon.FCM
     }
 
     /// <summary>
-    /// Drains the single-use cold-start buffer and returns the payload of the
-    /// notification the player tapped to launch or resume the app. Returns an
-    /// empty message on a normal launch or on a second call — the buffer is
-    /// single-use for the process lifetime.
+    /// Returns the payload of the notification tapped to launch or resume the
+    /// app. Call after initialization to read the launch intent once. For taps
+    /// delivered to an existing Activity, the host forwards `onNewIntent` to
+    /// `com.com2usplatform.hiveaxyl.core.AxylAndroidActivity.notifyNewIntent`;
+    /// the addon does not observe that callback. Call again after the app
+    /// resumes and the intent has been forwarded. Only the most recently
+    /// forwarded intent is kept, and each forwarded intent is consumed once.
+    /// Consuming a forwarded intent also retires the launch intent, preventing
+    /// duplicate delivery. `message` is unset when the consumed intent is not
+    /// an FCM notification tap or there is no new tap to return. This method
+    /// does not raise the notification-received event.
     /// </summary>
     public abstract partial class FcmServiceGetColdStartMessageResult : AxylResultBase
     {

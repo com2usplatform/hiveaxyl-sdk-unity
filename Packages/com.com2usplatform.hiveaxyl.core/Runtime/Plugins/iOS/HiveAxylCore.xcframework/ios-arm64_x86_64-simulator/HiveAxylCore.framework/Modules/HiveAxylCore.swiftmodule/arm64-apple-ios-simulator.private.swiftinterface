@@ -86,6 +86,36 @@ extension Swift.KeyedDecodingContainer {
 extension Swift.KeyedEncodingContainer {
   public mutating func encode(_ value: HiveAxylCore.OptionalDecimalValue, forKey key: Swift.KeyedEncodingContainer<K>.Key) throws
 }
+@propertyWrapper public struct DurationValue : Swift.Codable, Swift.Equatable, Swift.Hashable, Swift.Sendable {
+  public var wrappedValue: Swift.Duration
+  public init(wrappedValue: Swift.Duration)
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+  public static func == (a: HiveAxylCore.DurationValue, b: HiveAxylCore.DurationValue) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+@propertyWrapper public struct OptionalDurationValue : Swift.Codable, Swift.Equatable, Swift.Hashable, Swift.Sendable {
+  public var wrappedValue: Swift.Duration?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(wrappedValue: Swift.Duration?)
+  #endif
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+  public static func == (a: HiveAxylCore.OptionalDurationValue, b: HiveAxylCore.OptionalDurationValue) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension Swift.KeyedDecodingContainer {
+  public func decode(_ type: HiveAxylCore.OptionalDurationValue.Type, forKey key: Swift.KeyedDecodingContainer<K>.Key) throws -> HiveAxylCore.OptionalDurationValue
+}
+extension Swift.KeyedEncodingContainer {
+  public mutating func encode(_ value: HiveAxylCore.OptionalDurationValue, forKey key: Swift.KeyedEncodingContainer<K>.Key) throws
+}
 public struct HiveError : Swift.Sendable, Swift.Equatable {
   public let code: HiveAxylCore.HiveErrorCode
   public let message: Swift.String

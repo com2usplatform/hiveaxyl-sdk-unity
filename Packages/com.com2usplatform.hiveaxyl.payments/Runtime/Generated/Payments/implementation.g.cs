@@ -37,6 +37,17 @@ namespace Hive.Axyl.Payments
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsListStoreProductIdsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var url = $"{m_baseUrl}/payment/v1/store";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             httpRequest.Headers["Content-Type"] = "application/json";
@@ -113,11 +124,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsListStoreProductIdsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -145,6 +156,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsFetchAppleProductsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/product/apple";
@@ -223,11 +245,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsFetchAppleProductsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -255,6 +277,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsFetchGoogleProductsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/product/google";
@@ -335,11 +368,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsFetchGoogleProductsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -367,6 +400,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsFetchSteamProductsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/product/steam";
@@ -445,11 +489,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsFetchSteamProductsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -477,6 +521,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsFetchPgProductsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/product/pg";
@@ -555,11 +610,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsFetchPgProductsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -587,6 +642,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsInitiatePurchaseResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase/init";
@@ -665,11 +731,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsInitiatePurchaseResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -697,6 +763,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsCreatePaymentUrlResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/order/pay-page-url";
@@ -775,11 +852,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsCreatePaymentUrlResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -807,6 +884,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsCreatePrePurchaseResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase/pre";
@@ -885,11 +973,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsCreatePrePurchaseResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -917,6 +1005,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsRecordStorePurchaseResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase";
@@ -1001,11 +1100,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsRecordStorePurchaseResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1033,6 +1132,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsRequestPurchaseResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase/post";
@@ -1119,11 +1229,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsRequestPurchaseResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1151,6 +1261,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsFinalizePurchaseResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase/finalize";
@@ -1231,11 +1352,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsFinalizePurchaseResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1263,6 +1384,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsRestorePurchasesResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/purchase/restore";
@@ -1343,11 +1475,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsRestorePurchasesResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1368,122 +1500,6 @@ namespace Hive.Axyl.Payments
             }
         }
 
-        public async Task<PaymentsItemResultResult> ItemResultAsync(
-            ItemResultBody request,
-            ApiCallContext? context = null)
-        {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
-
-            var url = $"{m_baseUrl}/payment/v1/item/result";
-            var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
-            httpRequest.Headers["Content-Type"] = "application/json";
-            {
-                var __w = new JsonWriter();
-                request.WriteTo(__w);
-                httpRequest.Body = Encoding.UTF8.GetBytes(__w.ToJsonString());
-            }
-            if (context != null)
-            {
-                httpRequest.Context = context;
-            }
-
-#if UNITY_WEBGL
-            // Resume on the caller's context (required on single-threaded WebGL;
-            // ConfigureAwait(false) here queues to a ThreadPool that never runs).
-            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default);
-#else
-            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default).ConfigureAwait(false);
-#endif
-            if (!sent.IsOk)
-            {
-                return new PaymentsItemResultResult.Failure(sent.Error);
-            }
-
-            var response = sent.Value;
-            string? body = response.Body != null && response.Body.Length > 0
-                ? Encoding.UTF8.GetString(response.Body)
-                : null;
-            string? contentType = response.Headers.TryGetValue("Content-Type", out var __ct) ? __ct : null;
-            var parsed = ResponseParser.Parse(response.StatusCode, contentType, body, null);
-
-            switch (parsed.Kind)
-            {
-                case ParsedResponse.ResponseKind.Success:
-                {
-                    try
-                    {
-                        var __r = new JsonReader(parsed.Body ?? "{}");
-                        __r.Read();
-                        var __data = SuccessResponseData.FromJson(__r);
-                        return new PaymentsItemResultResult.Success(__data, parsed.Body);
-                    }
-                    catch (Exception __ex)
-                    {
-                        // The 2xx response is untrusted server input: any deserialization
-                        // failure (malformed JSON body, a missing/unparseable response
-                        // header, numeric overflow, a oneOf discriminator mismatch) must
-                        // surface as a typed failure, not throw out of the capability.
-                        return new PaymentsItemResultResult.Failure(
-                            new HiveError(HiveErrorCode.Internal, "Malformed success response: " + __ex.Message),
-                            parsed.Body);
-                    }
-                }
-                case ParsedResponse.ResponseKind.Outcome:
-                    switch (parsed.OutcomeCode)
-                    {
-                        case "invalid_quantity":
-                            return new PaymentsItemResultResult.InvalidQuantity(parsed.Body);
-                        case "invalid_status":
-                            return new PaymentsItemResultResult.InvalidStatus(parsed.Body);
-                        case "payment_bad_request":
-                            return new PaymentsItemResultResult.PaymentBadRequest(parsed.Body);
-                        case "payment_invalid_parameter":
-                            return new PaymentsItemResultResult.PaymentInvalidParameter(parsed.Body);
-                        case "payment_resource_not_found":
-                            return new PaymentsItemResultResult.PaymentResourceNotFound(parsed.Body);
-                        case "bad_request":
-                        case "invalid_parameter":
-                        case "missing_field":
-                        case "missing_app_id":
-                        case "unauthorized":
-                        case "token_expired":
-                        case "forbidden":
-                        case "resource_not_found":
-                        case "method_not_allowed":
-                        case "resource_conflict":
-                        case "unprocessable_content":
-                        case "rate_limit_exceeded":
-                        case "internal_error":
-                        case "service_unavailable":
-                            // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
-                            return new PaymentsItemResultResult.Failure(
-                                ResponseParser.CommonFailure(response.StatusCode, body), body);
-                        default:
-                            return new PaymentsItemResultResult.UnknownOutcome(parsed.OutcomeCode!, parsed.Body!);
-                    }
-                case ParsedResponse.ResponseKind.UntypedProblem:
-                    // ``parsed.Body`` is null for the UntypedProblem kind, so source
-                    // the raw error body from the outer ``body`` string — otherwise the very
-                    // HTTP error body callers most want to inspect would be dropped.
-                    return new PaymentsItemResultResult.Failure(parsed.UntypedProblem!, body);
-                default:
-                    // Defensive/unreachable (all response kinds are handled above);
-                    // forwards the outer ``body`` for the same reason as the UntypedProblem branch — raw is
-                    // sourced from ``body``, not ``parsed.Body``.
-                    return new PaymentsItemResultResult.Failure(
-                        new HiveError(HiveErrorCode.Internal, "Unclassified response."),
-                        body);
-            }
-        }
-
         public async Task<PaymentsPrepareSubscriptionResult> PrepareSubscriptionAsync(
             SubscriptionPrePurchaseRequest request,
             ApiCallContext? context = null)
@@ -1491,6 +1507,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsPrepareSubscriptionResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/subscription/pre";
@@ -1571,11 +1598,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsPrepareSubscriptionResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1603,6 +1630,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsPurchaseSubscriptionResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/subscription/purchase";
@@ -1689,11 +1727,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsPurchaseSubscriptionResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -1721,6 +1759,17 @@ namespace Hive.Axyl.Payments
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PaymentsPostSubscriptionResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/payment/v1/subscription/post";
@@ -1807,11 +1856,11 @@ namespace Hive.Axyl.Payments
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PaymentsPostSubscriptionResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

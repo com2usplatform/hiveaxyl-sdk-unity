@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Apple Swift version 6.2.3 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)
-// swift-module-flags: -target arm64-apple-ios17.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 6 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -module-name HiveAxylPushAddonApns
+// swift-module-flags: -target arm64-apple-ios17.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 6 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -module-name HiveAxylPushAddonAPNS
 // swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.3
 import Foundation
 import HiveAxylCore
@@ -12,51 +12,50 @@ import _StringProcessing
 import _SwiftConcurrencyShims
 import os
 final public class ApnsColdStartBuffer : @unchecked Swift.Sendable {
-  public static let shared: HiveAxylPushAddonApns.ApnsColdStartBuffer
+  public static let shared: HiveAxylPushAddonAPNS.ApnsColdStartBuffer
   public init()
   final public func capture(remotePayload: [Swift.AnyHashable : Any])
   #if compiler(>=5.3) && $NonescapableTypes
-  final public func drain() -> HiveAxylPushAddonApns.ApnsNotification?
+  final public func drain() -> HiveAxylPushAddonAPNS.ApnsNotification?
   #endif
   @objc deinit
 }
 public enum ApnsNotificationMapper {
-  public static func unset() -> HiveAxylPushAddonApns.ApnsNotification
-  public static func map(content: UserNotifications.UNNotificationContent) -> HiveAxylPushAddonApns.ApnsNotification
-  public static func map(remotePayload: [Swift.AnyHashable : Any]) -> HiveAxylPushAddonApns.ApnsNotification
+  public static func map(content: UserNotifications.UNNotificationContent) -> HiveAxylPushAddonAPNS.ApnsNotification
+  public static func map(remotePayload: [Swift.AnyHashable : Any]) -> HiveAxylPushAddonAPNS.ApnsNotification
 }
-extension HiveAxylPushAddonApns.ApnsServiceNativeAdapterDefault {
-  final public func getColdStartNotification(request: HiveAxylPushAddonApns.APNSServiceGetColdStartNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceGetColdStartNotificationResult
-  final public func notifyColdStartNotification(request: HiveAxylPushAddonApns.APNSServiceNotifyColdStartNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyColdStartNotificationResult
+extension HiveAxylPushAddonAPNS.ApnsServiceNativeAdapterDefault {
+  final public func getColdStartNotification(request: HiveAxylPushAddonAPNS.APNSServiceGetColdStartNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetColdStartNotificationResult
+  final public func notifyColdStartNotification(request: HiveAxylPushAddonAPNS.APNSServiceNotifyColdStartNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyColdStartNotificationResult
 }
-@_hasMissingDesignatedInitializers final public class ApnsServiceNativeAdapterDefault : HiveAxylPushAddonApns.ApnsServiceNativeAdapter, @unchecked Swift.Sendable {
+@_hasMissingDesignatedInitializers final public class ApnsServiceNativeAdapterDefault : HiveAxylPushAddonAPNS.ApnsServiceNativeAdapter, @unchecked Swift.Sendable {
   convenience public init()
-  final public func getToken(request: HiveAxylPushAddonApns.APNSServiceGetTokenRequest) -> HiveAxylPushAddonApns.ApnsServiceGetTokenResult
-  final public func getProviderEnvironment(request: HiveAxylPushAddonApns.APNSServiceGetProviderEnvironmentRequest) -> HiveAxylPushAddonApns.ApnsServiceGetProviderEnvironmentResult
-  final public func requestAuthorization(request: HiveAxylPushAddonApns.APNSServiceRequestAuthorizationRequest) -> HiveAxylPushAddonApns.ApnsServiceRequestAuthorizationResult
-  final public func setBadgeCount(request: HiveAxylPushAddonApns.APNSServiceSetBadgeCountRequest) -> HiveAxylPushAddonApns.ApnsServiceSetBadgeCountResult
-  final public func getNotificationSettings(request: HiveAxylPushAddonApns.APNSServiceGetNotificationSettingsRequest) -> HiveAxylPushAddonApns.ApnsServiceGetNotificationSettingsResult
-  final public func notifyDidRegisterForRemoteNotifications(request: HiveAxylPushAddonApns.APNSServiceNotifyDidRegisterForRemoteNotificationsRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidRegisterForRemoteNotificationsResult
-  final public func notifyDidFailToRegister(request: HiveAxylPushAddonApns.APNSServiceNotifyDidFailToRegisterRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidFailToRegisterResult
-  final public func notifyWillPresentNotification(request: HiveAxylPushAddonApns.APNSServiceNotifyWillPresentNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyWillPresentNotificationResult
-  final public func notifyDidReceiveResponse(request: HiveAxylPushAddonApns.APNSServiceNotifyDidReceiveResponseRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidReceiveResponseResult
+  final public func getToken(request: HiveAxylPushAddonAPNS.APNSServiceGetTokenRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetTokenResult
+  final public func getProviderEnvironment(request: HiveAxylPushAddonAPNS.APNSServiceGetProviderEnvironmentRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetProviderEnvironmentResult
+  final public func requestAuthorization(request: HiveAxylPushAddonAPNS.APNSServiceRequestAuthorizationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceRequestAuthorizationResult
+  final public func setBadgeCount(request: HiveAxylPushAddonAPNS.APNSServiceSetBadgeCountRequest) -> HiveAxylPushAddonAPNS.ApnsServiceSetBadgeCountResult
+  final public func getNotificationSettings(request: HiveAxylPushAddonAPNS.APNSServiceGetNotificationSettingsRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetNotificationSettingsResult
+  final public func notifyDidRegisterForRemoteNotifications(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidRegisterForRemoteNotificationsRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidRegisterForRemoteNotificationsResult
+  final public func notifyDidFailToRegister(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidFailToRegisterRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidFailToRegisterResult
+  final public func notifyWillPresentNotification(request: HiveAxylPushAddonAPNS.APNSServiceNotifyWillPresentNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyWillPresentNotificationResult
+  final public func notifyDidReceiveResponse(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidReceiveResponseRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidReceiveResponseResult
   @objc deinit
 }
 public protocol ApnsServiceNativeAdapter : AnyObject {
-  func getToken(request: HiveAxylPushAddonApns.APNSServiceGetTokenRequest) -> HiveAxylPushAddonApns.ApnsServiceGetTokenResult
-  func getProviderEnvironment(request: HiveAxylPushAddonApns.APNSServiceGetProviderEnvironmentRequest) -> HiveAxylPushAddonApns.ApnsServiceGetProviderEnvironmentResult
-  func getColdStartNotification(request: HiveAxylPushAddonApns.APNSServiceGetColdStartNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceGetColdStartNotificationResult
-  func requestAuthorization(request: HiveAxylPushAddonApns.APNSServiceRequestAuthorizationRequest) -> HiveAxylPushAddonApns.ApnsServiceRequestAuthorizationResult
-  func setBadgeCount(request: HiveAxylPushAddonApns.APNSServiceSetBadgeCountRequest) -> HiveAxylPushAddonApns.ApnsServiceSetBadgeCountResult
-  func getNotificationSettings(request: HiveAxylPushAddonApns.APNSServiceGetNotificationSettingsRequest) -> HiveAxylPushAddonApns.ApnsServiceGetNotificationSettingsResult
-  func notifyDidRegisterForRemoteNotifications(request: HiveAxylPushAddonApns.APNSServiceNotifyDidRegisterForRemoteNotificationsRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidRegisterForRemoteNotificationsResult
-  func notifyDidFailToRegister(request: HiveAxylPushAddonApns.APNSServiceNotifyDidFailToRegisterRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidFailToRegisterResult
-  func notifyWillPresentNotification(request: HiveAxylPushAddonApns.APNSServiceNotifyWillPresentNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyWillPresentNotificationResult
-  func notifyDidReceiveResponse(request: HiveAxylPushAddonApns.APNSServiceNotifyDidReceiveResponseRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyDidReceiveResponseResult
-  func notifyColdStartNotification(request: HiveAxylPushAddonApns.APNSServiceNotifyColdStartNotificationRequest) -> HiveAxylPushAddonApns.ApnsServiceNotifyColdStartNotificationResult
+  func getToken(request: HiveAxylPushAddonAPNS.APNSServiceGetTokenRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetTokenResult
+  func getProviderEnvironment(request: HiveAxylPushAddonAPNS.APNSServiceGetProviderEnvironmentRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetProviderEnvironmentResult
+  func getColdStartNotification(request: HiveAxylPushAddonAPNS.APNSServiceGetColdStartNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetColdStartNotificationResult
+  func requestAuthorization(request: HiveAxylPushAddonAPNS.APNSServiceRequestAuthorizationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceRequestAuthorizationResult
+  func setBadgeCount(request: HiveAxylPushAddonAPNS.APNSServiceSetBadgeCountRequest) -> HiveAxylPushAddonAPNS.ApnsServiceSetBadgeCountResult
+  func getNotificationSettings(request: HiveAxylPushAddonAPNS.APNSServiceGetNotificationSettingsRequest) -> HiveAxylPushAddonAPNS.ApnsServiceGetNotificationSettingsResult
+  func notifyDidRegisterForRemoteNotifications(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidRegisterForRemoteNotificationsRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidRegisterForRemoteNotificationsResult
+  func notifyDidFailToRegister(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidFailToRegisterRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidFailToRegisterResult
+  func notifyWillPresentNotification(request: HiveAxylPushAddonAPNS.APNSServiceNotifyWillPresentNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyWillPresentNotificationResult
+  func notifyDidReceiveResponse(request: HiveAxylPushAddonAPNS.APNSServiceNotifyDidReceiveResponseRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyDidReceiveResponseResult
+  func notifyColdStartNotification(request: HiveAxylPushAddonAPNS.APNSServiceNotifyColdStartNotificationRequest) -> HiveAxylPushAddonAPNS.ApnsServiceNotifyColdStartNotificationResult
   func onCancel(callbackId: Swift.Int)
 }
-extension HiveAxylPushAddonApns.ApnsServiceNativeAdapter {
+extension HiveAxylPushAddonAPNS.ApnsServiceNativeAdapter {
   public func onCancel(callbackId: Swift.Int)
 }
 public struct APNSServiceGetColdStartNotificationRequest : Swift.Codable {
@@ -64,7 +63,7 @@ public struct APNSServiceGetColdStartNotificationRequest : Swift.Codable {
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceGetColdStartNotificationResponse : Swift.Codable {
-  public var notification: HiveAxylPushAddonApns.ApnsNotification
+  public var notification: HiveAxylPushAddonAPNS.ApnsNotification?
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
@@ -73,7 +72,7 @@ public struct APNSServiceGetNotificationSettingsRequest : Swift.Codable {
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceGetNotificationSettingsResponse : Swift.Codable {
-  public var authorizationStatus: HiveAxylPushAddonApns.UNAuthorizationStatus
+  public var authorizationStatus: HiveAxylPushAddonAPNS.UNAuthorizationStatus
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
@@ -82,7 +81,7 @@ public struct APNSServiceGetProviderEnvironmentRequest : Swift.Codable {
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceGetProviderEnvironmentResponse : Swift.Codable {
-  public var environment: HiveAxylPushAddonApns.ProviderEnvironment
+  public var environment: HiveAxylPushAddonAPNS.ProviderEnvironment
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
@@ -114,7 +113,7 @@ public struct APNSServiceNotifyDidFailToRegisterResponse : Swift.Codable {
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceNotifyDidReceiveResponseRequest : Swift.Codable {
-  public var notification: HiveAxylPushAddonApns.ApnsNotification
+  public var notification: HiveAxylPushAddonAPNS.ApnsNotification
   public var actionIdentifier: Swift.String
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
@@ -133,17 +132,17 @@ public struct APNSServiceNotifyDidRegisterForRemoteNotificationsResponse : Swift
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceNotifyWillPresentNotificationRequest : Swift.Codable {
-  public var notification: HiveAxylPushAddonApns.ApnsNotification
+  public var notification: HiveAxylPushAddonAPNS.ApnsNotification
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceNotifyWillPresentNotificationResponse : Swift.Codable {
-  public var presentationOptions: [HiveAxylPushAddonApns.UNNotificationPresentationOption]
+  public var presentationOptions: [HiveAxylPushAddonAPNS.UNNotificationPresentationOption]
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct APNSServiceRequestAuthorizationRequest : Swift.Codable {
-  public var options: [HiveAxylPushAddonApns.UNAuthorizationOption]
+  public var options: [HiveAxylPushAddonAPNS.UNAuthorizationOption]
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
@@ -165,70 +164,70 @@ public struct ApnsNotification : Swift.Codable {
   public var title: Swift.String
   public var subtitle: Swift.String
   public var body: Swift.String
-  public var badge: Swift.Int32
-  public var sound: Swift.String
+  public var badge: Swift.Int32?
+  public var sound: Swift.String?
   public var categoryIdentifier: Swift.String
   public var threadIdentifier: Swift.String
   public var launchImageName: Swift.String
-  public var targetContentIdentifier: Swift.String
-  public var interruptionLevel: HiveAxylPushAddonApns.UNNotificationInterruptionLevel
+  public var targetContentIdentifier: Swift.String?
+  public var interruptionLevel: HiveAxylPushAddonAPNS.UNNotificationInterruptionLevel
   public var relevanceScore: Swift.Double
   public var userInfoJson: Swift.String
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
 public enum ApnsServiceGetTokenResult {
-  case success(HiveAxylPushAddonApns.APNSServiceGetTokenResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceGetTokenResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceGetProviderEnvironmentResult {
-  case success(HiveAxylPushAddonApns.APNSServiceGetProviderEnvironmentResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceGetProviderEnvironmentResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceGetColdStartNotificationResult {
-  case success(HiveAxylPushAddonApns.APNSServiceGetColdStartNotificationResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceGetColdStartNotificationResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceRequestAuthorizationResult {
-  case success(HiveAxylPushAddonApns.APNSServiceRequestAuthorizationResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceRequestAuthorizationResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceSetBadgeCountResult {
-  case success(HiveAxylPushAddonApns.APNSServiceSetBadgeCountResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceSetBadgeCountResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceGetNotificationSettingsResult {
-  case success(HiveAxylPushAddonApns.APNSServiceGetNotificationSettingsResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceGetNotificationSettingsResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceNotifyDidRegisterForRemoteNotificationsResult {
-  case success(HiveAxylPushAddonApns.APNSServiceNotifyDidRegisterForRemoteNotificationsResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceNotifyDidRegisterForRemoteNotificationsResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceNotifyDidFailToRegisterResult {
-  case success(HiveAxylPushAddonApns.APNSServiceNotifyDidFailToRegisterResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceNotifyDidFailToRegisterResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceNotifyWillPresentNotificationResult {
-  case success(HiveAxylPushAddonApns.APNSServiceNotifyWillPresentNotificationResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceNotifyWillPresentNotificationResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceNotifyDidReceiveResponseResult {
-  case success(HiveAxylPushAddonApns.APNSServiceNotifyDidReceiveResponseResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceNotifyDidReceiveResponseResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
 public enum ApnsServiceNotifyColdStartNotificationResult {
-  case success(HiveAxylPushAddonApns.APNSServiceNotifyColdStartNotificationResponse)
+  case success(HiveAxylPushAddonAPNS.APNSServiceNotifyColdStartNotificationResponse)
   case unknown(code: Swift.String, rawJson: Swift.String)
   case failure(problem: HiveAxylCore.HiveError)
 }
@@ -316,12 +315,12 @@ public enum UNNotificationPresentationOption : Swift.Int, Swift.Codable {
 }
 @objc final public class ApnsServicePlugin : ObjectiveC.NSObject, HiveAxylCore.AxylPlugin, @unchecked Swift.Sendable {
   @objc public static let pluginName: Swift.String
-  public init(adapter: any HiveAxylPushAddonApns.ApnsServiceNativeAdapter, queue: Dispatch.DispatchQueue = DispatchQueue(
+  public init(adapter: any HiveAxylPushAddonAPNS.ApnsServiceNativeAdapter, queue: Dispatch.DispatchQueue = DispatchQueue(
             label: "com.com2usplatform.hiveaxyl.apns_service.plugin",
             qos: .userInitiated
         ))
   @objc public static func register()
-  public static func register(adapter: any HiveAxylPushAddonApns.ApnsServiceNativeAdapter)
+  public static func register(adapter: any HiveAxylPushAddonAPNS.ApnsServiceNativeAdapter)
   @objc final public func callSync(method: Swift.String, payload: Swift.String) -> Swift.String
   @objc final public func callAsync(method: Swift.String, payload: Swift.String, onComplete: @escaping @Sendable @convention(block) (Swift.String) -> Swift.Void)
   @objc final public func cancel(callbackId: Swift.Int)
@@ -329,18 +328,18 @@ public enum UNNotificationPresentationOption : Swift.Int, Swift.Codable {
 }
 @_cdecl("Hive_Axyl_ApnsService_Register")
 public func Hive_Axyl_ApnsService_Register()
-extension HiveAxylPushAddonApns.ProviderEnvironment : Swift.Equatable {}
-extension HiveAxylPushAddonApns.ProviderEnvironment : Swift.Hashable {}
-extension HiveAxylPushAddonApns.ProviderEnvironment : Swift.RawRepresentable {}
-extension HiveAxylPushAddonApns.UNAuthorizationOption : Swift.Equatable {}
-extension HiveAxylPushAddonApns.UNAuthorizationOption : Swift.Hashable {}
-extension HiveAxylPushAddonApns.UNAuthorizationOption : Swift.RawRepresentable {}
-extension HiveAxylPushAddonApns.UNAuthorizationStatus : Swift.Equatable {}
-extension HiveAxylPushAddonApns.UNAuthorizationStatus : Swift.Hashable {}
-extension HiveAxylPushAddonApns.UNAuthorizationStatus : Swift.RawRepresentable {}
-extension HiveAxylPushAddonApns.UNNotificationInterruptionLevel : Swift.Equatable {}
-extension HiveAxylPushAddonApns.UNNotificationInterruptionLevel : Swift.Hashable {}
-extension HiveAxylPushAddonApns.UNNotificationInterruptionLevel : Swift.RawRepresentable {}
-extension HiveAxylPushAddonApns.UNNotificationPresentationOption : Swift.Equatable {}
-extension HiveAxylPushAddonApns.UNNotificationPresentationOption : Swift.Hashable {}
-extension HiveAxylPushAddonApns.UNNotificationPresentationOption : Swift.RawRepresentable {}
+extension HiveAxylPushAddonAPNS.ProviderEnvironment : Swift.Equatable {}
+extension HiveAxylPushAddonAPNS.ProviderEnvironment : Swift.Hashable {}
+extension HiveAxylPushAddonAPNS.ProviderEnvironment : Swift.RawRepresentable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationOption : Swift.Equatable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationOption : Swift.Hashable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationOption : Swift.RawRepresentable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationStatus : Swift.Equatable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationStatus : Swift.Hashable {}
+extension HiveAxylPushAddonAPNS.UNAuthorizationStatus : Swift.RawRepresentable {}
+extension HiveAxylPushAddonAPNS.UNNotificationInterruptionLevel : Swift.Equatable {}
+extension HiveAxylPushAddonAPNS.UNNotificationInterruptionLevel : Swift.Hashable {}
+extension HiveAxylPushAddonAPNS.UNNotificationInterruptionLevel : Swift.RawRepresentable {}
+extension HiveAxylPushAddonAPNS.UNNotificationPresentationOption : Swift.Equatable {}
+extension HiveAxylPushAddonAPNS.UNNotificationPresentationOption : Swift.Hashable {}
+extension HiveAxylPushAddonAPNS.UNNotificationPresentationOption : Swift.RawRepresentable {}

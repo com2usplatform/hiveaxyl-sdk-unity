@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Coupon
 {
     /// <summary>Registers the Coupon capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class CouponRegistration
+    public static partial class CouponRegistration
     {
         /// <summary>Registers <see cref="ICouponService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddCoupon(this IHiveBuilder builder)
         {
-            builder.Register<ICouponService>(
-                r => new CouponService(r.Resolve<ITransport>(), "https://commerce-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddCoupon("https://commerce-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="ICouponService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.Coupon
         {
             builder.Register<ICouponService>(
                 r => new CouponService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }

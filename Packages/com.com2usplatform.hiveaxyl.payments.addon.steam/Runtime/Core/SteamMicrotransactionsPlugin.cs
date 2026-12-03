@@ -51,15 +51,13 @@ namespace Hive.Axyl.Payments.Addon.Steam
         /// <summary>
         /// Creates a <see cref="SteamMicrotransactionsPlugin"/> wired to the given
         /// <see cref="IDispatcher"/> and the platform-appropriate Steamworks context.
-        /// Register via
-        /// <c>HiveBootstrap.Initialize(config, b =&gt; b.AddSteamMicrotransactions())</c> and resolve
-        /// <see cref="ISteamMicrotransactionsPlugin"/>.
+        /// Only the generated <c>AddSteamMicrotransactions</c> constructs it.
         /// </summary>
         /// <param name="dispatcher">The SDK's main-thread dispatcher.</param>
         // Design note: the generated AddSteamMicrotransactions registration passes the
         // dispatcher resolved from the registry (r.Resolve<IDispatcher>()), so
         // construction never touches the not-yet-initialized static HiveCore.
-        public SteamMicrotransactionsPlugin(IDispatcher dispatcher)
+        internal SteamMicrotransactionsPlugin(IDispatcher dispatcher)
             : this(SteamworksContext.CreateDefault(), dispatcher)
         {
         }
@@ -102,8 +100,14 @@ namespace Hive.Axyl.Payments.Addon.Steam
 
         /// <inheritdoc />
         public Task<SteamMicrotransactionsServiceStartCallbackListenerResult> StartCallbackListenerAsync(
+            StartCallbackListenerRequest request,
             CancellationToken ct = default)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             if (m_disposed)
             {
                 throw new ObjectDisposedException(nameof(SteamMicrotransactionsPlugin));
@@ -168,16 +172,26 @@ namespace Hive.Axyl.Payments.Addon.Steam
 
         /// <inheritdoc />
         public Task<SteamMicrotransactionsServiceStopCallbackListenerResult> StopCallbackListenerAsync(
+            StopCallbackListenerRequest request,
             CancellationToken ct = default)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             if (m_disposed)
             {
                 throw new ObjectDisposedException(nameof(SteamMicrotransactionsPlugin));
             }
 
-            // Stop is a cleanup operation, so the cancellation token is deliberately
-            // ignored: honoring an already-cancelled token would skip the release
-            // and silently leave the listener registered.
+            // A cancelled call returns CANCELLED like every other request method and
+            // leaves the listener registered; Dispose still releases it.
+            if (ct.IsCancellationRequested)
+            {
+                return StopResult(new SteamMicrotransactionsServiceStopCallbackListenerResult.Failure(
+                    new HiveError(HiveErrorCode.Cancelled, "Operation was cancelled.")));
+            }
 
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX
             lock (m_lock)

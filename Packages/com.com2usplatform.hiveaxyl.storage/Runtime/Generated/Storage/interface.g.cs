@@ -18,18 +18,20 @@ namespace Hive.Axyl.Storage
     /// Secure key-value storage module. Persists small sensitive values — such as
     /// authentication tokens — as encrypted entries in the underlying platform
     /// secure store, and exposes asynchronous save, load, delete, and clear
-    /// operations.
+    /// operations. The store is scoped to the app and survives application
+    /// restarts, so values are kept across sessions.
     /// </summary>
-    public partial interface ISecureStorageBridge
+    internal partial interface ISecureStorageBridge
     {
         /// <summary>
         /// Saves `value` to the secure store under `key`, encrypting it at rest and
         /// overwriting any existing entry for that key. Succeeds once the entry is
         /// persisted. `AccessDenied` occurs when the platform refuses access to the
         /// secure store; `DataCorrupted` occurs when the store's encryption material
-        /// is corrupt so the value cannot be encrypted and persisted. Not every
-        /// platform can produce `DataCorrupted` here — backends that only decrypt
-        /// stored data on load report corruption there instead.
+        /// is corrupt so the value cannot be encrypted and persisted. The whole store
+        /// is corrupt then, so clear it with `Clear` and, once that succeeds, save the
+        /// values already in hand again. Not every platform can produce `DataCorrupted` here — backends that
+        /// only decrypt stored data on load report corruption there instead.
         /// </summary>
         Task<SecureStorageSaveResult> SaveAsync(
             SecureStorageSaveRequest request,
@@ -40,7 +42,10 @@ namespace Hive.Axyl.Storage
         /// decrypted value, or an absent value when no entry exists for that key.
         /// `AccessDenied` occurs when the platform refuses access to the secure
         /// store; `DataCorrupted` occurs when the stored entry can no longer be
-        /// decrypted.
+        /// decrypted. Delete only that entry and re-acquire its data: other entries
+        /// may still be intact, so clearing the store would destroy them. If that
+        /// delete also reports `DataCorrupted`, the whole store is corrupt; clear it
+        /// with `Clear`.
         /// </summary>
         Task<SecureStorageLoadResult> LoadAsync(
             SecureStorageLoadRequest request,
@@ -50,18 +55,19 @@ namespace Hive.Axyl.Storage
         /// Deletes the entry stored under `key`. Succeeds whether or not an entry
         /// existed, so deleting a missing key is not an error. `AccessDenied` occurs
         /// when the platform refuses access to the secure store; `DataCorrupted`
-        /// occurs when the store contents can no longer be decrypted. Not every
-        /// platform can produce `DataCorrupted` here — backends that only decrypt
-        /// stored data on load report corruption there instead.
+        /// occurs when the store contents can no longer be decrypted. The whole store
+        /// is corrupt then, so recover by clearing it with `Clear` and re-acquiring the
+        /// data. Not every platform can produce `DataCorrupted` here — backends that
+        /// only decrypt stored data on load report corruption there instead.
         /// </summary>
         Task<SecureStorageDeleteResult> DeleteAsync(
             SecureStorageDeleteRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Clear is the recovery path from a corrupted store, so it must succeed
-        /// even when stored data is unrecoverable. DataCorrupted is intentionally
-        /// absent from its outcomes.
+        /// Returns the store to an empty state. Clear is the recovery path from a
+        /// corrupted store, so it must succeed even when stored data is
+        /// unrecoverable. `DataCorrupted` is intentionally absent from its outcomes.
         /// </summary>
         Task<SecureStorageClearResult> ClearAsync(
             SecureStorageClearRequest request,

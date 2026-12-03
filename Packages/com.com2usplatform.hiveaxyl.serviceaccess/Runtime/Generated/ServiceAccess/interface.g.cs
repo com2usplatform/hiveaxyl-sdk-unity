@@ -18,21 +18,9 @@ namespace Hive.Axyl.ServiceAccess
     /// Service Access Control Service API: maintenance, client update, and country block lookups
     /// called by game clients.
     ///
-    /// ## Authentication
-    /// All three endpoints are unauthenticated. Requests arrive through the gateway, which cannot verify
-    /// a client token, so no `Authorization` header is required. The `traceparent` header
-    /// (W3C Trace Context) is optional.
-    ///
-    /// ## Headers
-    /// `X-App-Id` is required on every endpoint, and the server derives `projectId` from its first two
-    /// segments. `Accept-Language` selects the notice language, falling back to the policy default language.
-    /// `X-Hive-Country-Code`, injected by the gateway, is the primary source of the response time zone.
-    /// The remaining client headers are accepted for platform consistency and do not change the response.
-    ///
-    /// ## Response Format
-    /// Successful responses use a `{data, meta}` envelope, where `meta` is currently always null. Errors
-    /// use RFC 9457 `application/problem+json` with a `code` field for branching, and their `type` uses the
-    /// `/errors/common/{slug}` namespace because this service returns only the common error codes.
+    /// None of the three calls needs a signed-in player. The notice language follows the request language the SDK
+    /// sends, falling back to the policy default language. The response time zone follows the player's country as
+    /// the server judges it.
     /// </summary>
     public partial interface IServiceAccessService
     {

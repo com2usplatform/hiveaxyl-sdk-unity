@@ -64,6 +64,18 @@ namespace Hive.Axyl.Analytics
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            foreach (var __e in LogBody) { if (__e != null) { var __p = __e.FindValuelessEnum(); if (__p != null) return "logBody." + __p; } }
+            return null;
+        }
     }
 
     /// <summary>
@@ -92,7 +104,10 @@ namespace Hive.Axyl.Analytics
         /// </summary>
         public string? UserId { get; set; } = null;
 
-        public ClientLogEventIdentifierProvider? IdentifierProvider { get; set; } = null;
+        /// <summary>
+        /// Fixed identifier-provider value. The server always overwrites it with "hive", so the client may omit it or send anything.
+        /// </summary>
+        public ClientLogEventIdentifierProviderValue? IdentifierProvider { get; set; } = null;
 
         /// <summary>
         /// Attributes the schema leaves open (<c>additionalProperties: true</c>): any name
@@ -101,6 +116,16 @@ namespace Hive.Axyl.Analytics
         /// declared properties, not nested under a key. Unknown names read back into here.
         /// </summary>
         public IDictionary<string, string> AdditionalProperties { get; set; } = new Dictionary<string, string>();
+        private static readonly System.Collections.Generic.HashSet<string> s_declaredKeys =
+            new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal)
+            {
+                "eventTime",
+                "eventName",
+                "deviceId",
+                "userId",
+                "identifierProvider",
+            };
+
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -111,11 +136,18 @@ namespace Hive.Axyl.Analytics
             w.WriteValue(EventName);
             if (DeviceId != null) { w.WritePropertyName("deviceId"); w.WriteValue(DeviceId); }
             if (UserId != null) { w.WritePropertyName("userId"); w.WriteValue(UserId); }
-            if (IdentifierProvider != null) { w.WritePropertyName("identifierProvider"); w.WriteValue(ClientLogEventIdentifierProviderWire.ToWire(IdentifierProvider.Value)); }
+            if (IdentifierProvider != null) { w.WritePropertyName("identifierProvider"); w.WriteValue(IdentifierProvider.Value.Value!); }
             if (AdditionalProperties != null)
             {
                 foreach (var __extra in AdditionalProperties)
                 {
+                    // The declared property wins: it is the one the schema
+                    // describes, and writing both sends the key twice.
+                    if (s_declaredKeys.Contains(__extra.Key))
+                    {
+                        continue;
+                    }
+
                     w.WritePropertyName(__extra.Key);
                     w.WriteRaw(__extra.Value);
                 }
@@ -141,7 +173,7 @@ namespace Hive.Axyl.Analytics
                 else if (r.TokenEquals("eventName")) { r.Read(); o.EventName = r.ReadString(); }
                 else if (r.TokenEquals("deviceId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DeviceId = r.ReadString(); } }
                 else if (r.TokenEquals("userId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.UserId = r.ReadString(); } }
-                else if (r.TokenEquals("identifierProvider")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.IdentifierProvider = ClientLogEventIdentifierProviderWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("identifierProvider")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.IdentifierProvider = new ClientLogEventIdentifierProviderValue(r.ReadString()); } }
                 else { var __key = r.ReadString(); r.Read(); o.AdditionalProperties[__key] = r.ReadRaw(); }
             }
             return o;
@@ -149,6 +181,130 @@ namespace Hive.Axyl.Analytics
 
         /// <summary>Parses an instance from a complete JSON string.</summary>
         public static ClientLogEvent FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (IdentifierProvider.HasValue && IdentifierProvider.Value.Value == null) return "identifierProvider";
+            return null;
+        }
+    }
+
+    [Serializable]
+    public partial class LogCollectAcceptedResponseData
+    {
+        public ResponseMeta? Meta { get; set; } = null;
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("data");
+            w.WriteStartObject();
+            w.WriteEndObject();
+            w.WritePropertyName("meta");
+            if (Meta == null) { w.WriteNull(); } else { Meta.WriteTo(w); }
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static LogCollectAcceptedResponseData FromJson(IJsonReader r)
+        {
+            var o = new LogCollectAcceptedResponseData();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                if (r.TokenEquals("data"))
+                {
+                    r.Read();
+                    if (r.TokenType == JsonTokenType.StartObject)
+                    {
+                        while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+                        {
+                            r.Read(); r.Skip();
+                        }
+                    }
+                    else { r.Skip(); }
+                }
+                else if (r.TokenEquals("meta")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Meta = ResponseMeta.FromJson(r); } }
+                else { r.Read(); r.Skip(); }
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static LogCollectAcceptedResponseData FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    [Serializable]
+    public partial class ResponseMeta
+    {
+        /// <summary>
+        /// Request-tracing UUID.
+        /// </summary>
+        public string RequestId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// ISO 8601 response creation time.
+        /// </summary>
+        public System.DateTimeOffset Timestamp { get; set; } = default;
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("requestId");
+            w.WriteValue(RequestId);
+            w.WritePropertyName("timestamp");
+            w.WriteValue(((System.DateTimeOffset)Timestamp).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static ResponseMeta FromJson(IJsonReader r)
+        {
+            var o = new ResponseMeta();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                if (r.TokenEquals("requestId")) { r.Read(); o.RequestId = r.ReadString(); }
+                else if (r.TokenEquals("timestamp")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Timestamp = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
+                else { r.Read(); r.Skip(); }
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static ResponseMeta FromJsonString(string json)
         {
             var r = new JsonReader(json);
             r.Read();
@@ -172,9 +328,12 @@ namespace Hive.Axyl.Analytics
         /// </summary>
         public sealed class Success : AnalyticsCollectClientLogResult
         {
-            public Success(string? rawResponse = null)
+            public LogCollectAcceptedResponseData Data { get; }
+
+            public Success(LogCollectAcceptedResponseData data, string? rawResponse = null)
                 : base(rawResponse)
             {
+                Data = data;
                 SetSuccess();
             }
         }

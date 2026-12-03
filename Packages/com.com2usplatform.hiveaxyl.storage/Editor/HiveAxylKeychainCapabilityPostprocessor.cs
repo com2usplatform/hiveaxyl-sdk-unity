@@ -85,7 +85,10 @@ namespace Hive.Axyl.Storage.Editor
 
             if (!File.Exists(pbxprojPath))
             {
-                Debug.LogWarning("[HiveAxyl.Storage.Postprocess] project.pbxproj missing — skipped");
+                Debug.LogWarning("[HiveAxyl.Storage.Postprocess] project.pbxproj missing, so the "
+                    + "Keychain Sharing entitlement was not added — unless the app is signed with "
+                    + "another keychain access group, every SecureStorage call fails with "
+                    + "FailedPrecondition");
                 return;
             }
 
@@ -135,7 +138,14 @@ namespace Hive.Axyl.Storage.Editor
             string[] projects = Directory.GetDirectories(pathToBuiltProject, "*.xcodeproj");
             if (projects.Length == 0)
             {
-                Debug.LogWarning("[HiveAxyl.Storage.Postprocess] .xcodeproj missing — skipped");
+                Debug.LogWarning("[HiveAxyl.Storage.Postprocess] the macOS build output holds no "
+                    + "Xcode project, so the Keychain Sharing entitlement was not added. Turn on "
+                    + "Create Xcode Project and build the app from the generated project, or add "
+                    + "keychain-access-groups when signing this .app with a Developer ID identity "
+                    + "— it is a restricted entitlement, so an ad-hoc or Apple Development "
+                    + "signature carrying it without a provisioning profile is killed at launch. "
+                    + "Unless the app is signed with another keychain access group, every "
+                    + "SecureStorage call fails with FailedPrecondition");
                 return null;
             }
 
@@ -162,7 +172,10 @@ namespace Hive.Axyl.Storage.Editor
                 }
             }
 
-            Debug.LogWarning("[HiveAxyl.Storage.Postprocess] macOS main target not found — skipped");
+            Debug.LogWarning("[HiveAxyl.Storage.Postprocess] no Xcode project in the macOS build "
+                + "output has a usable main target, so the Keychain Sharing entitlement was not "
+                + "added — unless the app is signed with another keychain access group, every "
+                + "SecureStorage call fails with FailedPrecondition");
             return null;
         }
     }

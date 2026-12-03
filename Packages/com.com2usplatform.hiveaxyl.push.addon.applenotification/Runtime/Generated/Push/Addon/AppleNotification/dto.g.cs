@@ -84,14 +84,14 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for CancelDelivered.
+    /// Request for `CancelDeliveredAsync`.
     /// </summary>
     [Serializable]
     public partial class CancelDeliveredRequest
     {
         /// <summary>
         /// The notification id to remove from Notification Center. Unknown id is a
-        /// success (idempotent).
+        /// success (idempotent). A null value is API misuse.
         /// </summary>
         public string NotificationId { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -134,7 +134,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for CancelDelivered. Empty — success is conveyed by the
+    /// Success payload for `CancelDeliveredAsync`. Empty — success is conveyed by the
     /// absence of an error.
     /// </summary>
     [Serializable]
@@ -177,14 +177,14 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for CancelPending.
+    /// Request for `CancelPendingAsync`.
     /// </summary>
     [Serializable]
     public partial class CancelPendingRequest
     {
         /// <summary>
         /// The notification id whose pending request to remove. Unknown id is a
-        /// success (idempotent).
+        /// success (idempotent). A null value is API misuse.
         /// </summary>
         public string NotificationId { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -227,7 +227,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for CancelPending. Empty — success is conveyed by the absence
+    /// Success payload for `CancelPendingAsync`. Empty — success is conveyed by the absence
     /// of an error.
     /// </summary>
     [Serializable]
@@ -277,9 +277,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     public partial class CategorySpec
     {
         /// <summary>
-        /// UNNotificationCategory.identifier — referenced by
-        /// NotificationContent.CategoryIdentifier. Must be non-empty
-        /// (ArgumentException at the engine boundary).
+        /// UNNotificationCategory.identifier — referenced by the
+        /// `category_identifier` field of `NotificationContent`. Must be non-empty; an
+        /// empty value is API misuse.
         /// </summary>
         public string Identifier { get; set; } = string.Empty;
 
@@ -366,11 +366,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     ///
     /// Repeating (repeats = true): setting year makes the instant non-recurring,
     /// and macOS then refires the notification endlessly — OS
-    /// behaviour, not an SDK constraint. The populated fields choose the period:
-    ///   {hour, minute}             -&gt; every day
-    ///   {weekday, hour, minute}    -&gt; every week
-    ///   {day, hour, minute}        -&gt; every month
-    ///   {month, day, hour, minute} -&gt; every year
+    /// behavior, not an SDK constraint. The populated fields choose the period:
+    /// {hour, minute} repeats every day, {weekday, hour, minute} every week,
+    /// {day, hour, minute} every month, and {month, day, hour, minute} every year.
     /// </summary>
     [Serializable]
     public partial class DateComponents
@@ -413,10 +411,10 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public int? Weekday { get; set; } = null;
 
         /// <summary>
-        /// TimeZone identifier (e.g. "Asia/Seoul") for DateComponents.timeZone. Empty
+        /// TimeZone identifier (e.g. "Asia/Seoul") for DateComponents.timeZone. Unset
         /// uses the current calendar's time zone (Apple behavior).
         /// </summary>
-        public string TimeZoneIdentifier { get; set; } = string.Empty;
+        public string? TimeZoneIdentifier { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -436,7 +434,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             w.WritePropertyName("weekday");
             if (Weekday == null) { w.WriteNull(); } else { w.WriteValue((long)Weekday.Value); }
             w.WritePropertyName("timeZoneIdentifier");
-            w.WriteValue(TimeZoneIdentifier);
+            if (TimeZoneIdentifier == null) { w.WriteNull(); } else { w.WriteValue(TimeZoneIdentifier); }
             w.WriteEndObject();
         }
 
@@ -489,18 +487,17 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public string NotificationId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Delivery time as Unix epoch milliseconds, from UNNotification.date. In C#,
-        /// convert with DateTimeOffset.FromUnixTimeMilliseconds.
+        /// Delivery time, from UNNotification.date.
         /// </summary>
-        public long DeliveredAtUnixMillis { get; set; } = 0;
+        public System.DateTimeOffset DeliveredAt { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("notificationId");
             w.WriteValue(NotificationId);
-            w.WritePropertyName("deliveredAtUnixMillis");
-            w.WriteValue((long)DeliveredAtUnixMillis);
+            w.WritePropertyName("deliveredAt");
+            w.WriteValue(((System.DateTimeOffset)DeliveredAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
             w.WriteEndObject();
         }
 
@@ -519,7 +516,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("notificationId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.NotificationId = r.ReadString(); } }
-                else if (r.TokenEquals("deliveredAtUnixMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DeliveredAtUnixMillis = r.ReadInt64(); } }
+                else if (r.TokenEquals("deliveredAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DeliveredAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -536,7 +533,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for ListDelivered. Carries no fields.
+    /// Request for `ListDeliveredAsync`. Carries no fields.
     /// </summary>
     [Serializable]
     public partial class ListDeliveredRequest
@@ -578,7 +575,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for ListDelivered.
+    /// Success payload for `ListDeliveredAsync`.
     /// </summary>
     [Serializable]
     public partial class ListDeliveredResponse
@@ -628,7 +625,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for ListPending. Carries no fields.
+    /// Request for `ListPendingAsync`. Carries no fields.
     /// </summary>
     [Serializable]
     public partial class ListPendingRequest
@@ -670,7 +667,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for ListPending.
+    /// Success payload for `ListPendingAsync`.
     /// </summary>
     [Serializable]
     public partial class ListPendingResponse
@@ -737,10 +734,10 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public string LocalFileUrl { get; set; } = string.Empty;
 
         /// <summary>
-        /// Optional UTType hint (UNNotificationAttachmentOptionsTypeHintKey). Empty
-        /// lets the OS infer the type from the file extension.
+        /// UTType hint (UNNotificationAttachmentOptionsTypeHintKey). Unset lets the OS
+        /// infer the type from the file extension.
         /// </summary>
-        public string TypeHint { get; set; } = string.Empty;
+        public string? TypeHint { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -750,7 +747,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             w.WritePropertyName("localFileUrl");
             w.WriteValue(LocalFileUrl);
             w.WritePropertyName("typeHint");
-            w.WriteValue(TypeHint);
+            if (TypeHint == null) { w.WriteNull(); } else { w.WriteValue(TypeHint); }
             w.WriteEndObject();
         }
 
@@ -810,17 +807,17 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public string Body { get; set; } = string.Empty;
 
         /// <summary>
-        /// UNNotificationContent.badge — the badge number to display. 0 when absent or
-        /// when the content clears the badge (proto3 default — absent and zero are
-        /// not distinguished, as in the APNs sibling).
+        /// UNNotificationContent.badge — the badge number to set when the
+        /// notification is delivered. Unset leaves the badge as is; 0 clears it.
         /// </summary>
-        public int Badge { get; set; } = 0;
+        public int? Badge { get; set; } = null;
 
         /// <summary>
-        /// UNNotificationContent.sound — the sound name, or empty for the default
-        /// sound / no sound.
+        /// UNNotificationContent.sound — "default" for UNNotificationSound.default,
+        /// otherwise a sound file name passed to UNNotificationSound(named:). Unset
+        /// plays no sound.
         /// </summary>
-        public string Sound { get; set; } = string.Empty;
+        public string? Sound { get; set; } = null;
 
         /// <summary>
         /// UNNotificationContent.categoryIdentifier — references a category registered
@@ -868,9 +865,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             w.WritePropertyName("body");
             w.WriteValue(Body);
             w.WritePropertyName("badge");
-            w.WriteValue((long)Badge);
+            if (Badge == null) { w.WriteNull(); } else { w.WriteValue((long)Badge.Value); }
             w.WritePropertyName("sound");
-            w.WriteValue(Sound);
+            if (Sound == null) { w.WriteNull(); } else { w.WriteValue(Sound); }
             w.WritePropertyName("categoryIdentifier");
             w.WriteValue(CategoryIdentifier);
             w.WritePropertyName("threadIdentifier");
@@ -986,19 +983,21 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for NotifyDidReceiveResponse.
+    /// Request for `NotifyDidReceiveResponseAsync`.
     /// </summary>
     [Serializable]
     public partial class NotifyDidReceiveResponseRequest
     {
         /// <summary>
         /// The notification the user acted on (UNNotificationResponse.notification).
+        /// A null value is API misuse.
         /// </summary>
         public NotificationPayload Notification { get; set; } = new NotificationPayload();
 
         /// <summary>
         /// UNNotificationResponse.actionIdentifier — the system default-action /
-        /// dismiss-action identifier or a custom action id, passed through raw.
+        /// dismiss-action identifier or a custom action id, passed through raw. A
+        /// null value is API misuse.
         /// </summary>
         public string ActionIdentifier { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1044,7 +1043,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for NotifyDidReceiveResponse. Empty — success is conveyed by
+    /// Success payload for `NotifyDidReceiveResponseAsync`. Empty — success is conveyed by
     /// the absence of an error.
     /// </summary>
     [Serializable]
@@ -1087,13 +1086,14 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for NotifyWillPresentNotification.
+    /// Request for `NotifyWillPresentNotificationAsync`.
     /// </summary>
     [Serializable]
     public partial class NotifyWillPresentNotificationRequest
     {
         /// <summary>
-        /// The notification about to be presented in the foreground.
+        /// The notification about to be presented in the foreground. A null value is
+        /// API misuse.
         /// </summary>
         public NotificationPayload Notification { get; set; } = new NotificationPayload();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1136,7 +1136,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for NotifyWillPresentNotification.
+    /// Success payload for `NotifyWillPresentNotificationAsync`.
     /// </summary>
     [Serializable]
     public partial class NotifyWillPresentNotificationResponse
@@ -1187,14 +1187,14 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for RegisterCategory.
+    /// Request for `RegisterCategoryAsync`.
     /// </summary>
     [Serializable]
     public partial class RegisterCategoryRequest
     {
         /// <summary>
         /// The full category set to register. Replaces any previously registered set
-        /// (Apple behavior).
+        /// (Apple behavior). A null list or a null entry is API misuse.
         /// </summary>
         public IReadOnlyList<CategorySpec> Categories { get; set; } = Array.Empty<CategorySpec>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1237,7 +1237,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for RegisterCategory. Empty — success is conveyed by the
+    /// Success payload for `RegisterCategoryAsync`. Empty — success is conveyed by the
     /// absence of an error.
     /// </summary>
     [Serializable]
@@ -1280,7 +1280,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for RequestPermission.
+    /// Request for `RequestPermissionAsync`.
     /// </summary>
     [Serializable]
     public partial class RequestPermissionRequest
@@ -1288,7 +1288,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         /// <summary>
         /// The requested authorization options. Maps to UNAuthorizationOptions (a
         /// native OptionSet, modeled as a repeated enum). An empty list requests no
-        /// options (the framework treats that as an empty set).
+        /// options (the framework treats that as an empty set). A null list is API
+        /// misuse.
         /// </summary>
         public IReadOnlyList<UNLocalAuthorizationOption> Options { get; set; } = Array.Empty<UNLocalAuthorizationOption>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1331,7 +1332,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for RequestPermission.
+    /// Success payload for `RequestPermissionAsync`.
     /// </summary>
     [Serializable]
     public partial class RequestPermissionResponse
@@ -1382,25 +1383,26 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for ScheduleCalendar.
+    /// Request for `ScheduleCalendarAsync`.
     /// </summary>
     [Serializable]
     public partial class ScheduleCalendarRequest
     {
         /// <summary>
         /// Game-assigned notification id (UNNotificationRequest.identifier). Must be
-        /// non-empty (ArgumentException at the engine boundary).
+        /// non-empty; a null or empty value is API misuse.
         /// </summary>
         public string NotificationId { get; set; } = string.Empty;
 
         /// <summary>
-        /// The notification content to deliver.
+        /// The notification content to deliver. A null value is API misuse.
         /// </summary>
         public NotificationContent Content { get; set; } = new NotificationContent();
 
         /// <summary>
         /// The DateComponents to match (UNCalendarNotificationTrigger dateMatching).
-        /// Forwarded raw; partial components match per Apple's rules.
+        /// Forwarded raw; partial components match per Apple's rules. A null value is
+        /// API misuse.
         /// </summary>
         public DateComponents DateComponents { get; set; } = new DateComponents();
 
@@ -1461,7 +1463,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for ScheduleCalendar.
+    /// Success payload for `ScheduleCalendarAsync`.
     /// </summary>
     [Serializable]
     public partial class ScheduleCalendarResponse
@@ -1510,29 +1512,28 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for ScheduleTimeInterval.
+    /// Request for `ScheduleTimeIntervalAsync`.
     /// </summary>
     [Serializable]
     public partial class ScheduleTimeIntervalRequest
     {
         /// <summary>
         /// Game-assigned notification id (UNNotificationRequest.identifier). Must be
-        /// non-empty (ArgumentException at the engine boundary).
+        /// non-empty; a null or empty value is API misuse.
         /// </summary>
         public string NotificationId { get; set; } = string.Empty;
 
         /// <summary>
-        /// The notification content to deliver.
+        /// The notification content to deliver. A null value is API misuse.
         /// </summary>
         public NotificationContent Content { get; set; } = new NotificationContent();
 
         /// <summary>
-        /// Fire delay in whole milliseconds (UNTimeIntervalNotificationTrigger
-        /// timeInterval). Engine signature is TimeSpan. Must be &gt; 0, and &gt;= 60000 when
-        /// repeats=true (Apple contract) — both throw ArgumentException fail-fast at
-        /// the engine boundary.
+        /// Fire delay (`UNTimeIntervalNotificationTrigger` `timeInterval`). Must be
+        /// greater than zero, and at least 60 seconds when `repeats` is true (Apple
+        /// contract); any other value is API misuse.
         /// </summary>
-        public long IntervalMillis { get; set; } = 0;
+        public System.TimeSpan Interval { get; set; } = default;
 
         /// <summary>
         /// UNTimeIntervalNotificationTrigger.repeats.
@@ -1546,8 +1547,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             w.WriteValue(NotificationId);
             w.WritePropertyName("content");
             Content.WriteTo(w);
-            w.WritePropertyName("intervalMillis");
-            w.WriteValue((long)IntervalMillis);
+            w.WritePropertyName("interval");
+            w.WriteValue(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDuration((System.TimeSpan)Interval));
             w.WritePropertyName("repeats");
             w.WriteValue(Repeats);
             w.WriteEndObject();
@@ -1569,7 +1570,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             {
                 if (r.TokenEquals("notificationId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.NotificationId = r.ReadString(); } }
                 else if (r.TokenEquals("content")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Content = NotificationContent.FromJson(r); } }
-                else if (r.TokenEquals("intervalMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.IntervalMillis = r.ReadInt64(); } }
+                else if (r.TokenEquals("interval")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Interval = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDuration(r); } }
                 else if (r.TokenEquals("repeats")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Repeats = r.ReadBool(); } }
                 else { r.Read(); r.Skip(); }
             }
@@ -1587,7 +1588,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for ScheduleTimeInterval.
+    /// Success payload for `ScheduleTimeIntervalAsync`.
     /// </summary>
     [Serializable]
     public partial class ScheduleTimeIntervalResponse
@@ -1636,7 +1637,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Request for SetBadgeCount.
+    /// Request for `SetBadgeCountAsync`.
     /// </summary>
     [Serializable]
     public partial class SetBadgeCountRequest
@@ -1687,7 +1688,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Success payload for SetBadgeCount. Empty — success is conveyed by the absence
+    /// Success payload for `SetBadgeCountAsync`. Empty — success is conveyed by the absence
     /// of an error.
     /// </summary>
     [Serializable]
@@ -1747,12 +1748,11 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public NotificationTriggerKind TriggerKind { get; set; } = default;
 
         /// <summary>
-        /// Next fire time as Unix epoch milliseconds, from the trigger's
-        /// nextTriggerDate. 0 when the trigger has no next date (e.g. a one-shot
-        /// calendar trigger whose date has passed, or a non-time trigger). In C#,
-        /// convert with DateTimeOffset.FromUnixTimeMilliseconds.
+        /// Next fire time, from the trigger's nextTriggerDate(). Unset when the
+        /// trigger has no next date (e.g. a one-shot calendar trigger whose date has
+        /// passed, or a non-time trigger).
         /// </summary>
-        public long NextTriggerAtUnixMillis { get; set; } = 0;
+        public System.DateTimeOffset? NextTriggerAt { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -1761,8 +1761,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             w.WriteValue(NotificationId);
             w.WritePropertyName("triggerKind");
             w.WriteValue((long)TriggerKind);
-            w.WritePropertyName("nextTriggerAtUnixMillis");
-            w.WriteValue((long)NextTriggerAtUnixMillis);
+            w.WritePropertyName("nextTriggerAt");
+            if (NextTriggerAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)NextTriggerAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             w.WriteEndObject();
         }
 
@@ -1782,7 +1782,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             {
                 if (r.TokenEquals("notificationId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.NotificationId = r.ReadString(); } }
                 else if (r.TokenEquals("triggerKind")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.TriggerKind = (NotificationTriggerKind)r.ReadInt64(); } }
-                else if (r.TokenEquals("nextTriggerAtUnixMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.NextTriggerAtUnixMillis = r.ReadInt64(); } }
+                else if (r.TokenEquals("nextTriggerAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.NextTriggerAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1799,10 +1799,10 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// UNUserNotificationCenter.setNotificationCategories(_:). The set is REPLACED
-    /// on each call (Apple behavior) — re-registering with a different set drops
-    /// the previous one; the App registers all categories once at init. An empty
-    /// identifier throws ArgumentException at the engine boundary.
+    /// `UNUserNotificationCenter.setNotificationCategories(_:)` wrapper. Replaces
+    /// the registered category set on each call (Apple behavior), so
+    /// re-registering with a different set drops the previous one; the game
+    /// passes its full category set in one call, typically at init.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceRegisterCategoryResult : AxylResultBase
     {
@@ -1862,16 +1862,16 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// Requests notification authorization via
-    /// UNUserNotificationCenter.requestAuthorization(options:). Returns the raw
-    /// granted flag; the OS shows its system prompt only on the first call. A
-    /// framework error is surfaced as the Error envelope, not as granted = false —
-    /// except the OS refusal itself: macOS fails the call with
-    /// UNErrorCodeNotificationsNotAllowed once notifications are off for the app.
-    /// That still means "not permitted", so the addon absorbs it and reports
-    /// granted = false, matching the APNs sibling addon. The authorization set is OS-global, shared
-    /// with that addon — granting through either applies to both, so the App
-    /// requests it once.
+    /// `UNUserNotificationCenter.requestAuthorization(options:)` wrapper. Returns
+    /// the raw `granted` flag; the OS shows its system prompt only on the first
+    /// call. A framework error is a failure, not `granted` false, except the OS
+    /// refusal itself: macOS fails the call with
+    /// `UNErrorCodeNotificationsNotAllowed` once notifications are off for the
+    /// app. That still means "not permitted" rather than a fault, so the addon
+    /// absorbs it and reports `granted` false, matching the APNs addon. Handle a
+    /// refusal on the `granted` false path, not the failure path. The
+    /// authorization set is OS-global, shared with the APNs addon; granting
+    /// through either applies to both, so the game requests it once.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceRequestPermissionResult : AxylResultBase
     {
@@ -1931,10 +1931,12 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// UNUserNotificationCenter.setBadgeCount(_:) sets the app-icon badge directly;
-    /// count = 0 clears the badge. This is the app-icon badge as OS-global state,
-    /// distinct from a notification's own badge field — either push addon exposes
-    /// it, and a call through one affects the whole app.
+    /// `UNUserNotificationCenter.setBadgeCount(_:)` wrapper. Sets the app-icon
+    /// badge to `count`; 0 clears it. The app-icon badge is OS-global state,
+    /// shared with the APNs addon and distinct from a notification's own `badge`
+    /// field, so a call through either addon affects the whole app. Tapping a
+    /// notification does not clear the badge (Apple behavior); the game clears it
+    /// by passing 0.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceSetBadgeCountResult : AxylResultBase
     {
@@ -1994,13 +1996,12 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// UNTimeIntervalNotificationTrigger(timeInterval:repeats:) + add(_:). The
-    /// interval is carried as whole milliseconds on the wire (— engine TimeSpan,
-    /// native TimeInterval seconds); the managed layer converts. interval &lt;= 0, or
-    /// repeats=true with interval &lt; 60s (Apple contract), throw ArgumentException
-    /// fail-fast at the engine boundary so the native NSException is never
-    /// reached. An ungranted notification permission still succeeds — add does not
-    /// fail; the user simply does not see it (Apple behavior).
+    /// `UNTimeIntervalNotificationTrigger(timeInterval:repeats:)` and `add(_:)`
+    /// wrapper. Schedules a notification that fires after `interval`.
+    /// Invalid intervals (see `interval`) are rejected before the call
+    /// reaches the OS, so the native `NSException` is never raised. When the OS
+    /// refuses the request because notification permission is not granted, the
+    /// call returns a failure.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceScheduleTimeIntervalResult : AxylResultBase
     {
@@ -2060,16 +2061,16 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// UNCalendarNotificationTrigger(dateMatching:repeats:) + add(_:). The
-    /// DateComponents are forwarded raw; partial components (e.g. hour only) match
-    /// per Apple's rules (daily at that hour when repeats=true). A past date with
-    /// repeats=false is accepted by the OS (add succeeds, never fires) — the
-    /// plugin does not pre-screen or reinterpret it. An absolute date (year set)
-    /// with repeats=true is likewise forwarded as-is — it cannot recur, and macOS
-    /// then refires the notification endlessly; this is an OS
-    /// implementation defect, not a documented constraint, so the game omits the
-    /// year for a periodic schedule and the plugin does not force that. An empty
-    /// notificationId throws ArgumentException at the engine boundary.
+    /// `UNCalendarNotificationTrigger(dateMatching:repeats:)` and `add(_:)`
+    /// wrapper. The `date_components` are forwarded raw; partial components (for
+    /// example hour only) match per Apple's rules (daily at that hour when
+    /// `repeats` is true). A past date with `repeats` false is accepted by the OS
+    /// (`add(_:)` succeeds and the notification never fires); the addon does not
+    /// pre-screen or reinterpret it. An absolute date (year set) with `repeats`
+    /// true is likewise forwarded as-is. It cannot recur, and macOS then refires
+    /// the notification endlessly; this is OS behavior, not an SDK constraint,
+    /// so the game omits the year for a periodic schedule (for example weekday,
+    /// hour, and minute) and the addon does not force that.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceScheduleCalendarResult : AxylResultBase
     {
@@ -2129,8 +2130,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// removePendingNotificationRequests(withIdentifiers:) for the matching id.
-    /// Cancelling an unknown id is a success (idempotent).
+    /// `removePendingNotificationRequests(withIdentifiers:)` wrapper for the
+    /// matching id. Cancelling an unknown id is a success (idempotent).
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceCancelPendingResult : AxylResultBase
     {
@@ -2190,9 +2191,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// removeDeliveredNotifications(withIdentifiers:) for the matching id —
-    /// dismisses an already-delivered notification from Notification Center.
-    /// Unknown id is a success (idempotent).
+    /// `removeDeliveredNotifications(withIdentifiers:)` wrapper for the matching
+    /// id. Dismisses an already-delivered notification from Notification Center.
+    /// An unknown id is a success (idempotent).
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceCancelDeliveredResult : AxylResultBase
     {
@@ -2252,9 +2253,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// getPendingNotificationRequests(completionHandler:). Returns a flattened
-    /// summary of each pending request (id / trigger kind / next fire time); the
-    /// pending list is owned by the OS.
+    /// `getPendingNotificationRequests(completionHandler:)` wrapper. Returns a
+    /// flattened summary of each pending request (id, trigger kind, and next fire
+    /// time); the pending list is owned by the OS.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceListPendingResult : AxylResultBase
     {
@@ -2314,9 +2315,9 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     }
 
     /// <summary>
-    /// getDeliveredNotifications(completionHandler:). Returns a flattened summary
-    /// of each delivered notification still in Notification Center (id / delivery
-    /// time); the delivered list is owned by the OS.
+    /// `getDeliveredNotifications(completionHandler:)` wrapper. Returns a
+    /// flattened summary of each delivered notification still in Notification
+    /// Center (id and delivery time); the delivered list is owned by the OS.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceListDeliveredResult : AxylResultBase
     {
@@ -2377,12 +2378,13 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
     /// <summary>
     /// Game-driven: call from
-    /// userNotificationCenter(_:willPresent:withCompletionHandler:). Raises the
-    /// NotificationPresented event. The plugin processes the call as-is and does
+    /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`. Raises the
+    /// notification-presented event. The addon processes the call as-is and does
     /// not judge whether the identifier is one it scheduled (source routing is
-    /// the App's job). The plugin returns no options; the App passes its chosen
-    /// foreground presentation options to the OS completion handler inside its own
-    /// willPresent delegate.
+    /// the game's job). The addon holds no display policy and returns no
+    /// presentation options; the game passes its chosen foreground presentation
+    /// options to the OS completion handler inside its own `willPresent`
+    /// delegate.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceNotifyWillPresentNotificationResult : AxylResultBase
     {
@@ -2443,10 +2445,11 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
     /// <summary>
     /// Game-driven: call from
-    /// userNotificationCenter(_:didReceive:withCompletionHandler:). Raises the
-    /// NotificationOpened event for a notification the user acted on (tap or
-    /// custom action). Carries the raw action identifier and category info; same
-    /// non-judging policy as NotifyWillPresentNotification.
+    /// `userNotificationCenter(_:didReceive:withCompletionHandler:)` for a
+    /// notification the user acted on (tap or custom action). Raises the
+    /// notification-opened event. Carries the notification, whose content holds
+    /// the category identifier, and the raw action identifier; same non-judging
+    /// policy as `NotifyWillPresentNotification`.
     /// </summary>
     public abstract partial class LocalNotificationAppleServiceNotifyDidReceiveResponseResult : AxylResultBase
     {

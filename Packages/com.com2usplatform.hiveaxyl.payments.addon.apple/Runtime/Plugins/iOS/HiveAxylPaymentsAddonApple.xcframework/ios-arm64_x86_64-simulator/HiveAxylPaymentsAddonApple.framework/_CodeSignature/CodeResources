@@ -10,7 +10,7 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		Vbk4UEoTCLSwsQSTHJbmMXGTFfA=
+		8E6sTgNimnLzs617i2nQNSatklE=
 		</data>
 		<key>Modules/HiveAxylPaymentsAddonApple.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
@@ -26,7 +26,7 @@
 		</data>
 		<key>Modules/HiveAxylPaymentsAddonApple.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		J0ebQafjDsFEbbOd5sB7wMbb7sU=
+		v27UxR5iYbZwyjdsaMJAgwAojZk=
 		</data>
 		<key>Modules/HiveAxylPaymentsAddonApple.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
@@ -42,7 +42,7 @@
 		</data>
 		<key>Modules/HiveAxylPaymentsAddonApple.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		slm4DxIj2jvW59NPdTRQjNv/G08=
+		AqGlax1RL3PdoHDxG2h8u1Gbfrw=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -83,7 +83,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			QH78zP1CyjnV4q4qn0eag8jltpgDb9NMEjwqHEvqCZs=
+			0TaP4LmdP7xborsnKSniRK+3RQX3zZ+5s1AuqHoc5Xs=
 			</data>
 		</dict>
 		<key>Modules/HiveAxylPaymentsAddonApple.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
@@ -111,7 +111,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			EzgTFT4yVg07jlKTG63qzmpXeDQ1iHH0gqYByjT571U=
+			4f8gM86z1IW8wGa6TPo3hP4PSplYw41VBW8zuBt1PoE=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>

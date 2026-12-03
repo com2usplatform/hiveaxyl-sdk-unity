@@ -1,31 +1,16 @@
 // Copyright (c) Com2uS Platform Corp. All rights reserved.
 
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Hive.Axyl.Push.Addon.FCM
 {
-    /// <summary>
-    /// Façade for the Firebase Cloud Messaging addon on Android.
-    /// Wraps the codegen-generated <see cref="IFcmServiceBridge"/> for
-    /// the request/response RPCs and surfaces the two one-way native events
-    /// (<see cref="NotificationReceived"/> / <see cref="TokenRefreshed"/>) that
-    /// travel over Core's event bus rather than as RPCs.
-    /// <para>
-    /// Register the port via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddFCM())</c>
+    /// <remarks>
+    /// Register the Plugin via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddFCM())</c>
     /// and resolve <see cref="IFCMPlugin"/>. On non-Android build targets (and in
-    /// the Editor) the port stays unregistered, so <c>HiveCore.Resolve</c> throws
+    /// the Editor) the Plugin stays unregistered, so <c>HiveCore.Resolve</c> throws
     /// <see cref="Hive.Axyl.Core.RegistrationNotFoundException"/> — resolve it only
     /// on Android or guard with <c>TryResolve</c>.
-    /// </para>
     /// <para>
-    /// The plugin is non-orchestrating and stateless: it never
-    /// registers tokens with the server, persists tokens, or
-    /// requests notification permission. The game wires those flows explicitly.
-    /// </para>
-    /// </summary>
-    /// <remarks>
     /// Prerequisites: the addon ships the Firebase Messaging client and never
     /// initializes Firebase itself, so the project needs a default Firebase app.
     /// On Unity/Android the game supplies only the configuration file — put the
@@ -34,38 +19,26 @@ namespace Hive.Axyl.Push.Addon.FCM
     /// Google's Services Gradle plugin to the generated Android project, which
     /// emits the resources Firebase reads at startup. Without that file the build
     /// warns and calls fail with a <c>FailedPrecondition</c> error rather than
-    /// throwing. <see cref="GetTokenAsync"/> additionally requires Google Play
-    /// services on the device and fails with an <c>Unavailable</c> error when they
-    /// are missing or outdated. The registration token itself does not require the
-    /// notification permission — the permission only affects whether notifications
-    /// are displayed.
+    /// throwing.</para><para>
+    /// Notification taps: the game forwards its Android Activity's
+    /// <c>onNewIntent</c> to
+    /// <c>com.com2usplatform.hiveaxyl.core.AxylAndroidActivity.notifyNewIntent(intent)</c>.
+    /// The addon does not observe that callback. Add the forwarding override to
+    /// the project's existing custom Activity, or extend the Unity Activity used
+    /// by its application entry point and select the subclass in the main
+    /// manifest. Preserve the superclass call and existing Activity behavior.
+    /// Call <see cref="GetColdStartMessageAsync"/> after initialization, then
+    /// again after each resume once the new intent has been forwarded, for
+    /// example from <c>OnApplicationPause(false)</c>. Without forwarding and a
+    /// new query, a tap delivered to an existing Activity can be missed.
+    /// Only the latest unconsumed intent is kept; a successful query can return
+    /// a null <c>Message</c>. <see cref="NotificationReceived"/> reports message
+    /// reception, not notification taps. See the package README for the
+    /// forwarding override and when to query.
+    /// </para>
     /// </remarks>
-    public interface IFCMPlugin : IDisposable
+    public partial interface IFCMPlugin : IDisposable
     {
-        /// <summary>
-        /// Returns the current FCM registration token
-        /// (<c>FirebaseMessaging.getToken</c>). Each call queries the OS
-        /// directly — the plugin caches nothing.
-        /// </summary>
-        Task<FcmServiceGetTokenResult> GetTokenAsync(CancellationToken ct = default);
-
-        /// <summary>
-        /// Discards the local registration token
-        /// (<c>FirebaseMessaging.deleteToken</c>). The FCM SDK re-issues a
-        /// token on the next <see cref="GetTokenAsync"/> call or via
-        /// <see cref="TokenRefreshed"/>.
-        /// </summary>
-        Task<FcmServiceDeleteTokenResult> DeleteTokenAsync(CancellationToken ct = default);
-
-        /// <summary>
-        /// Drains the single-use cold-start buffer. On a notification tap the
-        /// <c>Success</c> result's <c>Data.Message</c> carries the tapped
-        /// notification's payload; on a normal launch or on the second call it
-        /// carries an empty <see cref="FcmRemoteMessage"/> (its
-        /// <see cref="FcmRemoteMessage.MessageId"/> is empty).
-        /// </summary>
-        Task<FcmServiceGetColdStartMessageResult> GetColdStartMessageAsync(CancellationToken ct = default);
-
         /// <summary>
         /// Raised when a remote message is delivered while the app can receive
         /// it (<c>onMessageReceived</c>): any message in the foreground, or a

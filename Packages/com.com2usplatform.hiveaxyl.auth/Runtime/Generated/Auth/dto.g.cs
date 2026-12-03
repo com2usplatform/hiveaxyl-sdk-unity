@@ -101,8 +101,14 @@ namespace Hive.Axyl.Auth
     [Serializable]
     public partial class BlockStatusResponseData
     {
+        /// <summary>
+        /// Whether currently under usage restriction
+        /// </summary>
         public bool IsBlocked { get; set; } = false;
 
+        /// <summary>
+        /// Restriction details. null if there is no restriction.
+        /// </summary>
         public BlockDetail? Block { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -171,6 +177,8 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Pre-authorization key issued from /auth/v1/grant with authType=CUSTOM_LINK (TTL 60s, one-time)
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string GrantKey { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -217,28 +225,36 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
 
         /// <summary>
         /// Pre-authorization key issued from /auth/v1/grant with authType=CUSTOM_LOGIN (TTL 60s, one-time)
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string GrantKey { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -251,8 +267,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WriteEndObject();
         }
 
@@ -274,7 +289,7 @@ namespace Hive.Axyl.Auth
                 else if (r.TokenEquals("grantKey")) { r.Read(); o.GrantKey = r.ReadString(); }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -288,6 +303,96 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
+    }
+
+    [Serializable]
+    public partial class GetBlockStatusRequest
+    {
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static GetBlockStatusRequest FromJson(IJsonReader r)
+        {
+            var o = new GetBlockStatusRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                r.Read(); r.Skip();
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static GetBlockStatusRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    [Serializable]
+    public partial class GetProviderListRequest
+    {
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static GetProviderListRequest FromJson(IJsonReader r)
+        {
+            var o = new GetProviderListRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                r.Read(); r.Skip();
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static GetProviderListRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
     }
 
     [Serializable]
@@ -295,26 +400,34 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Pre-authorization key issued from POST /auth/v1/grant. TTL 60s. One-time. Required when the game security hardening (grant key) setting is enabled. It may be sent even while the setting is off -- a value that is present is always validated and consumed, whether or not it is required. Sending it always is recommended so that turning the setting on does not break login.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string? GrantKey { get; set; } = null;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
 
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -326,8 +439,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WritePropertyName("deviceKey");
             w.WriteValue(DeviceKey);
             w.WriteEndObject();
@@ -350,7 +462,7 @@ namespace Hive.Axyl.Auth
                 if (r.TokenEquals("grantKey")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.GrantKey = r.ReadString(); } }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else if (r.TokenEquals("deviceKey")) { r.Read(); o.DeviceKey = r.ReadString(); }
                 else { r.Read(); r.Skip(); }
             }
@@ -365,17 +477,41 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class GuestCreateResponseData
     {
+        /// <summary>
+        /// Newly issued Player identifier
+        /// </summary>
         public long PlayerId { get; set; } = 0;
 
+        /// <summary>
+        /// Creation time (ISO-8601 UTC)
+        /// </summary>
         public System.DateTimeOffset CreatedAt { get; set; } = default;
 
+        /// <summary>
+        /// Authorization Code used for token exchange (TTL 180s)
+        /// </summary>
         public string AuthorizationCode { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Token for Guest re-login (32-character alphanumeric)
+        /// </summary>
         public string GuestToken { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -455,26 +591,34 @@ namespace Hive.Axyl.Auth
 
         /// <summary>
         /// Previously issued Guest token
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string GuestToken { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
 
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -489,8 +633,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WritePropertyName("deviceKey");
             w.WriteValue(DeviceKey);
             w.WriteEndObject();
@@ -514,7 +657,7 @@ namespace Hive.Axyl.Auth
                 else if (r.TokenEquals("guestToken")) { r.Read(); o.GuestToken = r.ReadString(); }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else if (r.TokenEquals("deviceKey")) { r.Read(); o.DeviceKey = r.ReadString(); }
                 else { r.Read(); r.Skip(); }
             }
@@ -529,19 +672,46 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class LoginResponseData
     {
+        /// <summary>
+        /// Player identifier
+        /// </summary>
         public long PlayerId { get; set; } = 0;
 
+        /// <summary>
+        /// Player initial creation time (ISO-8601 UTC)
+        /// </summary>
         public System.DateTimeOffset CreatedAt { get; set; } = default;
 
+        /// <summary>
+        /// Authorization Code used for token exchange (TTL 180s)
+        /// </summary>
         public string AuthorizationCode { get; set; } = string.Empty;
 
+        /// <summary>
+        /// List of linked Provider accounts. GUEST is included only for a pure guest with no other provider at all (i.e. able to log in as guest), and is excluded from the list once any non-GUEST provider is linked.
+        /// </summary>
         public IReadOnlyList<ProviderInfo> ProviderList { get; set; } = Array.Empty<ProviderInfo>();
 
+        /// <summary>
+        /// Whether the player is restricted. Login still succeeds when this is true, so use it as the signal to draw a restriction notice rather than as a failure. Call <see cref="IAuthService.GetBlockStatusAsync"/> for the reason, the period and the rest of the detail.
+        /// </summary>
         public bool IsBlock { get; set; } = false;
 
         public string? Meta { get; set; } = null;
@@ -614,6 +784,45 @@ namespace Hive.Axyl.Auth
 
     }
 
+    [Serializable]
+    public partial class LogoutPlayerRequest
+    {
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static LogoutPlayerRequest FromJson(IJsonReader r)
+        {
+            var o = new LogoutPlayerRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                r.Read(); r.Skip();
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static LogoutPlayerRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
     /// <summary>
     /// Provider information linked to the player
     /// </summary>
@@ -628,7 +837,7 @@ namespace Hive.Axyl.Auth
         /// <summary>
         /// Provider identifier
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Numeric Provider identifier
@@ -640,8 +849,7 @@ namespace Hive.Axyl.Auth
             w.WriteStartObject();
             w.WritePropertyName("providerUserId");
             w.WriteValue(ProviderUserId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("providerIndex");
             w.WriteValue((long)ProviderIndex);
             w.WriteEndObject();
@@ -662,7 +870,7 @@ namespace Hive.Axyl.Auth
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("providerUserId")) { r.Read(); o.ProviderUserId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else if (r.TokenEquals("providerIndex")) { r.Read(); o.ProviderIndex = (int)r.ReadInt64(); }
                 else { r.Read(); r.Skip(); }
             }
@@ -690,15 +898,14 @@ namespace Hive.Axyl.Auth
         /// <summary>
         /// Provider identifier
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("providerIndex");
             w.WriteValue((long)ProviderIndex);
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -717,7 +924,7 @@ namespace Hive.Axyl.Auth
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("providerIndex")) { r.Read(); o.ProviderIndex = (int)r.ReadInt64(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -739,25 +946,28 @@ namespace Hive.Axyl.Auth
         /// <summary>
         /// Identifier of a Provider that can be linked. GUEST is not allowed.
         /// Allowed: GOOGLE, SIGNIN_APPLE, GOOGLE_PLAY_GAMES, STEAM, X, USERNAME
-        /// On rejection: 400 invalid_parameter
+        /// Any other value fails the call with an invalid-argument error.
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
 
         /// <summary>
-        /// Provider user identifier. For USERNAME, the username identifier — links if the username already exists, or creates a new account if it does not.
+        /// Provider user identifier. The value is the same as the <see cref="ProviderLoginRequest.ProviderUserId"/> of <see cref="IAuthService.LoginProviderAsync"/>. For USERNAME, the username identifier — links if the username already exists, or creates a new account if it does not.
+        ///
+        /// Server API constraints: at most 255 characters (`maxLength: 255`).
         /// </summary>
         public string ProviderUserId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Provider token. For USERNAME, the password as SHA256(raw_password) — verifies the password if the username already exists, or sets the new account's password if it does not.
+        /// Provider token. The value is the same as the <see cref="ProviderLoginRequest.ProviderToken"/> of <see cref="IAuthService.LoginProviderAsync"/>. For USERNAME, the password as SHA256(raw_password) — verifies the password if the username already exists, or sets the new account's password if it does not.
+        ///
+        /// Server API constraints: at most 4096 characters (`maxLength: 4096`).
         /// </summary>
         public string ProviderToken { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("providerUserId");
             w.WriteValue(ProviderUserId);
             w.WritePropertyName("providerToken");
@@ -779,7 +989,7 @@ namespace Hive.Axyl.Auth
             var o = new ProviderLinkRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else if (r.TokenEquals("providerUserId")) { r.Read(); o.ProviderUserId = r.ReadString(); }
                 else if (r.TokenEquals("providerToken")) { r.Read(); o.ProviderToken = r.ReadString(); }
                 else { r.Read(); r.Skip(); }
@@ -795,18 +1005,42 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class ProviderLinkResponseData
     {
+        /// <summary>
+        /// Player identifier
+        /// </summary>
         public long PlayerId { get; set; } = 0;
 
+        /// <summary>
+        /// Identifier of the linked Provider user
+        /// </summary>
         public string ProviderUserId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Numeric Provider identifier
+        /// </summary>
         public int ProviderIndex { get; set; } = 0;
 
-        public Provider ProviderId { get; set; } = default;
+        /// <summary>
+        /// Provider identifier
+        /// </summary>
+        public ProviderValue ProviderId { get; set; } = default;
 
         public string? Meta { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -821,8 +1055,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ProviderUserId);
             w.WritePropertyName("providerIndex");
             w.WriteValue((long)ProviderIndex);
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
             w.WritePropertyName("meta");
             if (Meta == null) { w.WriteNull(); } else { w.WriteRaw(Meta); }
@@ -853,7 +1086,7 @@ namespace Hive.Axyl.Auth
                             if (r.TokenEquals("playerId")) { r.Read(); o.PlayerId = r.ReadInt64(); }
                             else if (r.TokenEquals("providerUserId")) { r.Read(); o.ProviderUserId = r.ReadString(); }
                             else if (r.TokenEquals("providerIndex")) { r.Read(); o.ProviderIndex = (int)r.ReadInt64(); }
-                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                             else { r.Read(); r.Skip(); }
                         }
                     }
@@ -878,6 +1111,9 @@ namespace Hive.Axyl.Auth
     [Serializable]
     public partial class ProviderListResponseData
     {
+        /// <summary>
+        /// Provider list with app/country conditions applied
+        /// </summary>
         public IReadOnlyList<ProviderItem> ProviderList { get; set; } = Array.Empty<ProviderItem>();
 
         public string? Meta { get; set; } = null;
@@ -943,18 +1179,22 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
 
         /// <summary>
-        /// Provider identifier eligible for login/signup. GUEST and USERNAME are not allowed (use POST /auth/v1/username/login for USERNAME login).
+        /// Provider identifier eligible for login/signup. GUEST and USERNAME are not allowed (use <see cref="IAuthService.LoginUsernameAsync"/> for USERNAME login).
         /// Allowed: GOOGLE, SIGNIN_APPLE, GOOGLE_PLAY_GAMES, STEAM, X
-        /// On rejection: 400 invalid_parameter
+        /// Any other value fails the call with an invalid-argument error.
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Provider user identifier. For STEAM it is the SteamID64 (the last segment of `openid.claimed_id`).
+        ///
+        /// Server API constraints: at most 255 characters (`maxLength: 255`).
         /// </summary>
         public string ProviderUserId { get; set; } = string.Empty;
 
@@ -964,31 +1204,36 @@ namespace Hive.Axyl.Auth
         /// - GOOGLE_PLAY_GAMES / X: `access_token`
         /// - STEAM (PC): a `GetAuthTicketForWebApi` session ticket (hex)
         /// - STEAM (mobile OpenID): the whole query string Steam returned to `return_to`. Send the `openid.` parameters exactly as received -- reassembling or re-encoding them breaks the `openid.sig` signature check.
+        ///
+        /// Server API constraints: at most 4096 characters (`maxLength: 4096`).
         /// </summary>
         public string ProviderToken { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("deviceKey");
             w.WriteValue(DeviceKey);
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("providerUserId");
             w.WriteValue(ProviderUserId);
             w.WritePropertyName("providerToken");
@@ -997,8 +1242,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WriteEndObject();
         }
 
@@ -1017,12 +1261,12 @@ namespace Hive.Axyl.Auth
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("deviceKey")) { r.Read(); o.DeviceKey = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else if (r.TokenEquals("providerUserId")) { r.Read(); o.ProviderUserId = r.ReadString(); }
                 else if (r.TokenEquals("providerToken")) { r.Read(); o.ProviderToken = r.ReadString(); }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1036,6 +1280,19 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
@@ -1044,30 +1301,35 @@ namespace Hive.Axyl.Auth
         /// <summary>
         /// Identifier of a Provider that supports Authorization Code exchange.
         /// Allowed: GOOGLE, SIGNIN_APPLE, GOOGLE_PLAY_GAMES, X
-        /// On rejection: 400 provider_token_exchange_not_supported (a Provider without exchange support) / 400 provider_not_supported (an undefined value)
+        /// Sending a Provider that is not configured for the app, or is turned off, returns the <see cref="AuthExchangeProviderTokenResult.ProviderConfigNotFound"/> result before exchange support is checked. A Provider without exchange support returns the <see cref="AuthExchangeProviderTokenResult.ProviderTokenExchangeNotSupported"/> result, and an undefined value returns the <see cref="AuthExchangeProviderTokenResult.ProviderNotSupported"/> result.
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Authorization Code issued by the Provider
+        ///
+        /// Server API constraints: at most 4096 characters (`maxLength: 4096`).
         /// </summary>
         public string ProviderCode { get; set; } = string.Empty;
 
         /// <summary>
         /// Redirect URI to use for the code exchange. It must not differ from the value used in the authorize request by a single character -- if the request went through the Hive callback relay, that means the string including `?relayTo=...`. A mismatch is refused by the provider with `invalid_grant`. Required for `GOOGLE`, `GOOGLE_PLAY_GAMES` and `X`. For `SIGNIN_APPLE` it is required only in the web OAuth (Services ID) flow; omit it for a code obtained through the native SDK.
+        ///
+        /// Server API constraints: at most 2048 characters (`maxLength: 2048`).
         /// </summary>
         public string? RedirectUri { get; set; } = null;
 
         /// <summary>
         /// PKCE code_verifier. Required for `X`. Include it for `GOOGLE` only when the authorize request used PKCE (code_challenge).
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9._~-]{43,128}$` (`pattern: ^[A-Za-z0-9._~-]{43,128}$`).
         /// </summary>
         public string? CodeVerifier { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("providerCode");
             w.WriteValue(ProviderCode);
             if (RedirectUri != null) { w.WritePropertyName("redirectUri"); w.WriteValue(RedirectUri); }
@@ -1089,7 +1351,7 @@ namespace Hive.Axyl.Auth
             var o = new ProviderTokenRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else if (r.TokenEquals("providerCode")) { r.Read(); o.ProviderCode = r.ReadString(); }
                 else if (r.TokenEquals("redirectUri")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RedirectUri = r.ReadString(); } }
                 else if (r.TokenEquals("codeVerifier")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.CodeVerifier = r.ReadString(); } }
@@ -1106,16 +1368,37 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class ProviderTokenResponseData
     {
+        /// <summary>
+        /// Exchanged Provider user identifier
+        /// </summary>
         public string ProviderUserId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Exchanged Provider token. SIGNIN_APPLE/GOOGLE=id_token, GOOGLE_PLAY_GAMES/X=access_token
+        /// </summary>
         public string ProviderToken { get; set; } = string.Empty;
 
-        public Provider ProviderId { get; set; } = default;
+        /// <summary>
+        /// Provider identifier
+        /// </summary>
+        public ProviderValue ProviderId { get; set; } = default;
 
         public string? Meta { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1128,8 +1411,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ProviderUserId);
             w.WritePropertyName("providerToken");
             w.WriteValue(ProviderToken);
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
             w.WritePropertyName("meta");
             if (Meta == null) { w.WriteNull(); } else { w.WriteRaw(Meta); }
@@ -1159,7 +1441,7 @@ namespace Hive.Axyl.Auth
                         {
                             if (r.TokenEquals("providerUserId")) { r.Read(); o.ProviderUserId = r.ReadString(); }
                             else if (r.TokenEquals("providerToken")) { r.Read(); o.ProviderToken = r.ReadString(); }
-                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                             else { r.Read(); r.Skip(); }
                         }
                     }
@@ -1185,16 +1467,15 @@ namespace Hive.Axyl.Auth
     public partial class ProviderUnlinkRequest
     {
         /// <summary>
-        /// Identifier of the Provider to unlink. GUEST cannot be unlinked.
-        /// On rejection: 400 guest_unlink_blocked (GUEST) / 400 provider_not_supported (an undefined value)
+        /// Identifier of the Provider to unlink. <see cref="Provider.Guest"/> cannot be unlinked.
+        /// Sending <see cref="Provider.Guest"/> returns the <see cref="AuthUnlinkProviderResult.GuestUnlinkBlocked"/> result, and an undefined value returns the <see cref="AuthUnlinkProviderResult.ProviderNotSupported"/> result.
         /// </summary>
-        public Provider ProviderId { get; set; } = default;
+        public ProviderValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProviderWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -1212,7 +1493,7 @@ namespace Hive.Axyl.Auth
             var o = new ProviderUnlinkRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProviderWire.FromWire(r.ReadString()); }
+                if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1226,6 +1507,18 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
@@ -1233,18 +1526,22 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -1253,8 +1550,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WriteEndObject();
         }
 
@@ -1274,7 +1570,7 @@ namespace Hive.Axyl.Auth
             {
                 if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1288,6 +1584,18 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
@@ -1295,38 +1603,50 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Pre-authorization key issued from POST /auth/v1/grant. TTL 60s. One-time. Required when the game security hardening (grant key) setting is enabled. It may be sent even while the setting is off -- a value that is present is always validated and consumed, whether or not it is required. Sending it always is recommended so that turning the setting on does not break login.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string? GrantKey { get; set; } = null;
 
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
 
         /// <summary>
         /// Username identifier.
+        ///
+        /// Server API constraints: at least 3 characters, at most 20 characters, regular expression `^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$` (`minLength: 3`, `maxLength: 20`, `pattern: ^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$`).
         /// </summary>
         public string Username { get; set; } = string.Empty;
 
         /// <summary>
         /// Password. Hashed on the client with SHA256(raw_password) before sending (do not send plaintext).
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{64}$` (`pattern: ^[0-9a-f]{64}$`).
         /// </summary>
         public string Password { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -1342,8 +1662,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WriteEndObject();
         }
 
@@ -1367,7 +1686,7 @@ namespace Hive.Axyl.Auth
                 else if (r.TokenEquals("password")) { r.Read(); o.Password = r.ReadString(); }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1381,15 +1700,36 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class UsernameCreateResponseData
     {
+        /// <summary>
+        /// Newly issued player identifier
+        /// </summary>
         public long PlayerId { get; set; } = 0;
 
+        /// <summary>
+        /// Account creation time (ISO-8601 UTC)
+        /// </summary>
         public System.DateTimeOffset CreatedAt { get; set; } = default;
 
+        /// <summary>
+        /// Authorization Code used for token exchange (TTL 180s)
+        /// </summary>
         public string AuthorizationCode { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -1461,33 +1801,43 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Device identifier. The value that tells login sessions apart per device. Use a different value on each device, and store the one you generate so it can be reused. A random value is recommended (UUID v4).
+        ///
+        /// Server API constraints: at least 22 characters, at most 64 characters, regular expression `^[!-~]{22,64}$` (`minLength: 22`, `maxLength: 64`, `pattern: ^[!-~]{22,64}$`).
         /// </summary>
         public string DeviceKey { get; set; } = string.Empty;
 
         /// <summary>
         /// Username identifier.
+        ///
+        /// Server API constraints: at least 3 characters, at most 20 characters, regular expression `^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$` (`minLength: 3`, `maxLength: 20`, `pattern: ^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$`).
         /// </summary>
         public string Username { get; set; } = string.Empty;
 
         /// <summary>
         /// Password. Hashed on the client with SHA256(raw_password) before sending (do not send plaintext).
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{64}$` (`pattern: ^[0-9a-f]{64}$`).
         /// </summary>
         public string Password { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE client_id, issued per project. The Hive Axyl console issues it.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE Code Challenge
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z0-9_-]{43}$` (`pattern: ^[A-Za-z0-9_-]{43}$`).
         /// </summary>
         public string CodeChallenge { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE code_challenge_method. Fixed to "S256".
         /// </summary>
-        public CodeChallengeMethod CodeChallengeMethod { get; set; } = default;
+        public CodeChallengeMethodValue CodeChallengeMethod { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -1502,8 +1852,7 @@ namespace Hive.Axyl.Auth
             w.WriteValue(ClientId);
             w.WritePropertyName("codeChallenge");
             w.WriteValue(CodeChallenge);
-            w.WritePropertyName("codeChallengeMethod");
-            w.WriteValue(CodeChallengeMethodWire.ToWire(CodeChallengeMethod));
+            if (CodeChallengeMethod.Value != null) { w.WritePropertyName("codeChallengeMethod"); w.WriteValue(CodeChallengeMethod.Value); }
             w.WriteEndObject();
         }
 
@@ -1526,7 +1875,7 @@ namespace Hive.Axyl.Auth
                 else if (r.TokenEquals("password")) { r.Read(); o.Password = r.ReadString(); }
                 else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("codeChallenge")) { r.Read(); o.CodeChallenge = r.ReadString(); }
-                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = CodeChallengeMethodWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("codeChallengeMethod")) { r.Read(); o.CodeChallengeMethod = new CodeChallengeMethodValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1540,6 +1889,18 @@ namespace Hive.Axyl.Auth
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (CodeChallengeMethod.Value == null) return "codeChallengeMethod";
+            return null;
+        }
     }
 
     [Serializable]
@@ -1547,11 +1908,15 @@ namespace Hive.Axyl.Auth
     {
         /// <summary>
         /// Current password. Hashed on the client with SHA256(raw_password) before sending.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{64}$` (`pattern: ^[0-9a-f]{64}$`).
         /// </summary>
         public string CurrentPassword { get; set; } = string.Empty;
 
         /// <summary>
         /// New password. Hashed on the client with SHA256(raw_password) before sending. Must differ from currentPassword.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{64}$` (`pattern: ^[0-9a-f]{64}$`).
         /// </summary>
         public string NewPassword { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1654,6 +2019,205 @@ namespace Hive.Axyl.Auth
 
     }
 
+    [Serializable]
+    public partial class WithdrawPlayerRequest
+    {
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static WithdrawPlayerRequest FromJson(IJsonReader r)
+        {
+            var o = new WithdrawPlayerRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                r.Read(); r.Skip();
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static WithdrawPlayerRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    public interface IInvalidGrantKeyOutcome
+    {
+        string Code => "invalid_grant_key";
+    }
+
+    public interface IGrantRequiredMissingOutcome
+    {
+        string Code => "grant_required_missing";
+    }
+
+    public interface IInvalidClientIdOutcome
+    {
+        string Code => "invalid_client_id";
+    }
+
+    public interface IIpBlockedOutcome
+    {
+        string Code => "ip_blocked";
+    }
+
+    public interface IAppNotFoundOutcome
+    {
+        string Code => "app_not_found";
+    }
+
+    public interface IProviderConfigNotFoundOutcome
+    {
+        string Code => "provider_config_not_found";
+    }
+
+    public interface IInvalidGuestTokenOutcome
+    {
+        string Code => "invalid_guest_token";
+    }
+
+    public interface IProviderNotSupportedOutcome
+    {
+        string Code => "provider_not_supported";
+    }
+
+    public interface IProviderTokenExchangeNotSupportedOutcome
+    {
+        string Code => "provider_token_exchange_not_supported";
+    }
+
+    public interface IProviderTokenErrorOutcome
+    {
+        string Code => "provider_token_error";
+    }
+
+    public interface IProviderClientInfoNotExistsOutcome
+    {
+        string Code => "provider_client_info_not_exists";
+    }
+
+    public interface IProviderRequestFailedOutcome
+    {
+        string Code => "provider_request_failed";
+    }
+
+    public interface IAppIdMismatchOutcome
+    {
+        string Code => "app_id_mismatch";
+    }
+
+    public interface IInvalidGatewayContextOutcome
+    {
+        string Code => "invalid_gateway_context";
+    }
+
+    public interface IInvalidUsernameFormatOutcome
+    {
+        string Code => "invalid_username_format";
+    }
+
+    public interface IInvalidPasswordFormatOutcome
+    {
+        string Code => "invalid_password_format";
+    }
+
+    public interface IUsernameVerifyFailedOutcome
+    {
+        string Code => "username_verify_failed";
+    }
+
+    public interface IUsernameAlreadyExistsOutcome
+    {
+        string Code => "username_already_exists";
+    }
+
+    public interface IPlayerNotFoundOutcome
+    {
+        string Code => "player_not_found";
+    }
+
+    public interface IProviderTypeAlreadyExistsOutcome
+    {
+        string Code => "provider_type_already_exists";
+    }
+
+    public interface IProviderOwnedByOtherOutcome
+    {
+        string Code => "provider_owned_by_other";
+    }
+
+    public interface IProviderAlreadyConnectedOutcome
+    {
+        string Code => "provider_already_connected";
+    }
+
+    public interface IProviderNotExistOutcome
+    {
+        string Code => "provider_not_exist";
+    }
+
+    public interface IGuestUnlinkBlockedOutcome
+    {
+        string Code => "guest_unlink_blocked";
+    }
+
+    public interface ILastProviderUnlinkBlockedOutcome
+    {
+        string Code => "last_provider_unlink_blocked";
+    }
+
+    public interface IGuestSignoutBlockedOutcome
+    {
+        string Code => "guest_signout_blocked";
+    }
+
+    public interface ISamePasswordOutcome
+    {
+        string Code => "same_password";
+    }
+
+    public interface IUsernameNotFoundOutcome
+    {
+        string Code => "username_not_found";
+    }
+
+    public interface ITokenRevokeFailedOutcome
+    {
+        string Code => "token_revoke_failed";
+    }
+
+    public interface IPlayerIdDoesNotMatchOutcome
+    {
+        string Code => "player_id_does_not_match";
+    }
+
+    public interface IBlockTypeNotFoundOutcome
+    {
+        string Code => "block_type_not_found";
+    }
+
+    public interface IBlockTypeContentNotFoundOutcome
+    {
+        string Code => "block_type_content_not_found";
+    }
+
     /// <summary>
     /// Create a new Guest
     /// </summary>
@@ -1679,7 +2243,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_key</c>.</remarks>
-        public sealed class InvalidGrantKey : AuthCreateGuestResult
+        public sealed class InvalidGrantKey : AuthCreateGuestResult, IInvalidGrantKeyOutcome
         {
             public InvalidGrantKey(string? rawResponse = null)
                 : base(rawResponse)
@@ -1688,7 +2252,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>grant_required_missing</c>.</remarks>
-        public sealed class GrantRequiredMissing : AuthCreateGuestResult
+        public sealed class GrantRequiredMissing : AuthCreateGuestResult, IGrantRequiredMissingOutcome
         {
             public GrantRequiredMissing(string? rawResponse = null)
                 : base(rawResponse)
@@ -1696,17 +2260,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthCreateGuestResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthCreateGuestResult
+        public sealed class InvalidClientId : AuthCreateGuestResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -1715,7 +2270,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthCreateGuestResult
+        public sealed class IpBlocked : AuthCreateGuestResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -1724,7 +2279,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthCreateGuestResult
+        public sealed class AppNotFound : AuthCreateGuestResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -1733,7 +2288,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthCreateGuestResult
+        public sealed class ProviderConfigNotFound : AuthCreateGuestResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -1802,7 +2357,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_guest_token</c>.</remarks>
-        public sealed class InvalidGuestToken : AuthLoginGuestResult
+        public sealed class InvalidGuestToken : AuthLoginGuestResult, IInvalidGuestTokenOutcome
         {
             public InvalidGuestToken(string? rawResponse = null)
                 : base(rawResponse)
@@ -1810,17 +2365,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLoginGuestResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthLoginGuestResult
+        public sealed class InvalidClientId : AuthLoginGuestResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -1829,7 +2375,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLoginGuestResult
+        public sealed class IpBlocked : AuthLoginGuestResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -1838,7 +2384,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLoginGuestResult
+        public sealed class AppNotFound : AuthLoginGuestResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -1906,17 +2452,8 @@ namespace Hive.Axyl.Auth
                 SetSuccess();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthGetProviderListResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthGetProviderListResult
+        public sealed class AppNotFound : AuthGetProviderListResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -1925,7 +2462,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthGetProviderListResult
+        public sealed class ProviderConfigNotFound : AuthGetProviderListResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -1994,7 +2531,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_supported</c>.</remarks>
-        public sealed class ProviderNotSupported : AuthExchangeProviderTokenResult
+        public sealed class ProviderNotSupported : AuthExchangeProviderTokenResult, IProviderNotSupportedOutcome
         {
             public ProviderNotSupported(string? rawResponse = null)
                 : base(rawResponse)
@@ -2003,7 +2540,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_token_exchange_not_supported</c>.</remarks>
-        public sealed class ProviderTokenExchangeNotSupported : AuthExchangeProviderTokenResult
+        public sealed class ProviderTokenExchangeNotSupported : AuthExchangeProviderTokenResult, IProviderTokenExchangeNotSupportedOutcome
         {
             public ProviderTokenExchangeNotSupported(string? rawResponse = null)
                 : base(rawResponse)
@@ -2012,7 +2549,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_token_error</c>.</remarks>
-        public sealed class ProviderTokenError : AuthExchangeProviderTokenResult
+        public sealed class ProviderTokenError : AuthExchangeProviderTokenResult, IProviderTokenErrorOutcome
         {
             public ProviderTokenError(string? rawResponse = null)
                 : base(rawResponse)
@@ -2020,17 +2557,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthExchangeProviderTokenResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthExchangeProviderTokenResult
+        public sealed class AppNotFound : AuthExchangeProviderTokenResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2039,7 +2567,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthExchangeProviderTokenResult
+        public sealed class ProviderConfigNotFound : AuthExchangeProviderTokenResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2048,7 +2576,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_client_info_not_exists</c>.</remarks>
-        public sealed class ProviderClientInfoNotExists : AuthExchangeProviderTokenResult
+        public sealed class ProviderClientInfoNotExists : AuthExchangeProviderTokenResult, IProviderClientInfoNotExistsOutcome
         {
             public ProviderClientInfoNotExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2057,7 +2585,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_request_failed</c>.</remarks>
-        public sealed class ProviderRequestFailed : AuthExchangeProviderTokenResult
+        public sealed class ProviderRequestFailed : AuthExchangeProviderTokenResult, IProviderRequestFailedOutcome
         {
             public ProviderRequestFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -2126,7 +2654,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_token_error</c>.</remarks>
-        public sealed class ProviderTokenError : AuthLoginProviderResult
+        public sealed class ProviderTokenError : AuthLoginProviderResult, IProviderTokenErrorOutcome
         {
             public ProviderTokenError(string? rawResponse = null)
                 : base(rawResponse)
@@ -2134,17 +2662,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLoginProviderResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthLoginProviderResult
+        public sealed class InvalidClientId : AuthLoginProviderResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -2153,7 +2672,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLoginProviderResult
+        public sealed class IpBlocked : AuthLoginProviderResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2162,7 +2681,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLoginProviderResult
+        public sealed class AppNotFound : AuthLoginProviderResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2171,7 +2690,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthLoginProviderResult
+        public sealed class ProviderConfigNotFound : AuthLoginProviderResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2180,7 +2699,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_client_info_not_exists</c>.</remarks>
-        public sealed class ProviderClientInfoNotExists : AuthLoginProviderResult
+        public sealed class ProviderClientInfoNotExists : AuthLoginProviderResult, IProviderClientInfoNotExistsOutcome
         {
             public ProviderClientInfoNotExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2189,7 +2708,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_request_failed</c>.</remarks>
-        public sealed class ProviderRequestFailed : AuthLoginProviderResult
+        public sealed class ProviderRequestFailed : AuthLoginProviderResult, IProviderRequestFailedOutcome
         {
             public ProviderRequestFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -2258,7 +2777,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthLinkProviderResult
+        public sealed class AppIdMismatch : AuthLinkProviderResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -2267,7 +2786,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthLinkProviderResult
+        public sealed class InvalidGatewayContext : AuthLinkProviderResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -2276,7 +2795,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_username_format</c>.</remarks>
-        public sealed class InvalidUsernameFormat : AuthLinkProviderResult
+        public sealed class InvalidUsernameFormat : AuthLinkProviderResult, IInvalidUsernameFormatOutcome
         {
             public InvalidUsernameFormat(string? rawResponse = null)
                 : base(rawResponse)
@@ -2285,7 +2804,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_password_format</c>.</remarks>
-        public sealed class InvalidPasswordFormat : AuthLinkProviderResult
+        public sealed class InvalidPasswordFormat : AuthLinkProviderResult, IInvalidPasswordFormatOutcome
         {
             public InvalidPasswordFormat(string? rawResponse = null)
                 : base(rawResponse)
@@ -2294,7 +2813,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_token_error</c>.</remarks>
-        public sealed class ProviderTokenError : AuthLinkProviderResult
+        public sealed class ProviderTokenError : AuthLinkProviderResult, IProviderTokenErrorOutcome
         {
             public ProviderTokenError(string? rawResponse = null)
                 : base(rawResponse)
@@ -2303,7 +2822,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_request_failed</c>.</remarks>
-        public sealed class ProviderRequestFailed : AuthLinkProviderResult
+        public sealed class ProviderRequestFailed : AuthLinkProviderResult, IProviderRequestFailedOutcome
         {
             public ProviderRequestFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -2312,7 +2831,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_client_info_not_exists</c>.</remarks>
-        public sealed class ProviderClientInfoNotExists : AuthLinkProviderResult
+        public sealed class ProviderClientInfoNotExists : AuthLinkProviderResult, IProviderClientInfoNotExistsOutcome
         {
             public ProviderClientInfoNotExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2321,7 +2840,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_verify_failed</c>.</remarks>
-        public sealed class UsernameVerifyFailed : AuthLinkProviderResult
+        public sealed class UsernameVerifyFailed : AuthLinkProviderResult, IUsernameVerifyFailedOutcome
         {
             public UsernameVerifyFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -2330,7 +2849,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_already_exists</c>.</remarks>
-        public sealed class UsernameAlreadyExists : AuthLinkProviderResult
+        public sealed class UsernameAlreadyExists : AuthLinkProviderResult, IUsernameAlreadyExistsOutcome
         {
             public UsernameAlreadyExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2338,17 +2857,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLinkProviderResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLinkProviderResult
+        public sealed class IpBlocked : AuthLinkProviderResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2357,7 +2867,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLinkProviderResult
+        public sealed class AppNotFound : AuthLinkProviderResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2366,7 +2876,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_not_found</c>.</remarks>
-        public sealed class PlayerNotFound : AuthLinkProviderResult
+        public sealed class PlayerNotFound : AuthLinkProviderResult, IPlayerNotFoundOutcome
         {
             public PlayerNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2375,7 +2885,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthLinkProviderResult
+        public sealed class ProviderConfigNotFound : AuthLinkProviderResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2384,7 +2894,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_type_already_exists</c>.</remarks>
-        public sealed class ProviderTypeAlreadyExists : AuthLinkProviderResult
+        public sealed class ProviderTypeAlreadyExists : AuthLinkProviderResult, IProviderTypeAlreadyExistsOutcome
         {
             public ProviderTypeAlreadyExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2393,7 +2903,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_owned_by_other</c>.</remarks>
-        public sealed class ProviderOwnedByOther : AuthLinkProviderResult
+        public sealed class ProviderOwnedByOther : AuthLinkProviderResult, IProviderOwnedByOtherOutcome
         {
             public ProviderOwnedByOther(string? rawResponse = null)
                 : base(rawResponse)
@@ -2402,7 +2912,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_already_connected</c>.</remarks>
-        public sealed class ProviderAlreadyConnected : AuthLinkProviderResult
+        public sealed class ProviderAlreadyConnected : AuthLinkProviderResult, IProviderAlreadyConnectedOutcome
         {
             public ProviderAlreadyConnected(string? rawResponse = null)
                 : base(rawResponse)
@@ -2471,7 +2981,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthUnlinkProviderResult
+        public sealed class AppIdMismatch : AuthUnlinkProviderResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -2480,7 +2990,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthUnlinkProviderResult
+        public sealed class InvalidGatewayContext : AuthUnlinkProviderResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -2489,7 +2999,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_supported</c>.</remarks>
-        public sealed class ProviderNotSupported : AuthUnlinkProviderResult
+        public sealed class ProviderNotSupported : AuthUnlinkProviderResult, IProviderNotSupportedOutcome
         {
             public ProviderNotSupported(string? rawResponse = null)
                 : base(rawResponse)
@@ -2498,7 +3008,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_exist</c>.</remarks>
-        public sealed class ProviderNotExist : AuthUnlinkProviderResult
+        public sealed class ProviderNotExist : AuthUnlinkProviderResult, IProviderNotExistOutcome
         {
             public ProviderNotExist(string? rawResponse = null)
                 : base(rawResponse)
@@ -2506,17 +3016,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthUnlinkProviderResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>guest_unlink_blocked</c>.</remarks>
-        public sealed class GuestUnlinkBlocked : AuthUnlinkProviderResult
+        public sealed class GuestUnlinkBlocked : AuthUnlinkProviderResult, IGuestUnlinkBlockedOutcome
         {
             public GuestUnlinkBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2525,7 +3026,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>last_provider_unlink_blocked</c>.</remarks>
-        public sealed class LastProviderUnlinkBlocked : AuthUnlinkProviderResult
+        public sealed class LastProviderUnlinkBlocked : AuthUnlinkProviderResult, ILastProviderUnlinkBlockedOutcome
         {
             public LastProviderUnlinkBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2534,7 +3035,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthUnlinkProviderResult
+        public sealed class IpBlocked : AuthUnlinkProviderResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2543,7 +3044,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthUnlinkProviderResult
+        public sealed class AppNotFound : AuthUnlinkProviderResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2612,7 +3113,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthLoginWithAccessTokenResult
+        public sealed class AppIdMismatch : AuthLoginWithAccessTokenResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -2621,7 +3122,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthLoginWithAccessTokenResult
+        public sealed class InvalidGatewayContext : AuthLoginWithAccessTokenResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -2629,17 +3130,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLoginWithAccessTokenResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthLoginWithAccessTokenResult
+        public sealed class InvalidClientId : AuthLoginWithAccessTokenResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -2648,7 +3140,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLoginWithAccessTokenResult
+        public sealed class IpBlocked : AuthLoginWithAccessTokenResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2657,7 +3149,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLoginWithAccessTokenResult
+        public sealed class AppNotFound : AuthLoginWithAccessTokenResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2666,7 +3158,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_not_found</c>.</remarks>
-        public sealed class PlayerNotFound : AuthLoginWithAccessTokenResult
+        public sealed class PlayerNotFound : AuthLoginWithAccessTokenResult, IPlayerNotFoundOutcome
         {
             public PlayerNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2735,7 +3227,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthLogoutPlayerResult
+        public sealed class AppIdMismatch : AuthLogoutPlayerResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -2744,7 +3236,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthLogoutPlayerResult
+        public sealed class InvalidGatewayContext : AuthLogoutPlayerResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -2752,17 +3244,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLogoutPlayerResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLogoutPlayerResult
+        public sealed class AppNotFound : AuthLogoutPlayerResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2771,7 +3254,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_not_found</c>.</remarks>
-        public sealed class PlayerNotFound : AuthLogoutPlayerResult
+        public sealed class PlayerNotFound : AuthLogoutPlayerResult, IPlayerNotFoundOutcome
         {
             public PlayerNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2780,7 +3263,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>guest_signout_blocked</c>.</remarks>
-        public sealed class GuestSignoutBlocked : AuthLogoutPlayerResult
+        public sealed class GuestSignoutBlocked : AuthLogoutPlayerResult, IGuestSignoutBlockedOutcome
         {
             public GuestSignoutBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2849,7 +3332,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_key</c>.</remarks>
-        public sealed class InvalidGrantKey : AuthCreateUsernameResult
+        public sealed class InvalidGrantKey : AuthCreateUsernameResult, IInvalidGrantKeyOutcome
         {
             public InvalidGrantKey(string? rawResponse = null)
                 : base(rawResponse)
@@ -2858,7 +3341,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>grant_required_missing</c>.</remarks>
-        public sealed class GrantRequiredMissing : AuthCreateUsernameResult
+        public sealed class GrantRequiredMissing : AuthCreateUsernameResult, IGrantRequiredMissingOutcome
         {
             public GrantRequiredMissing(string? rawResponse = null)
                 : base(rawResponse)
@@ -2866,17 +3349,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthCreateUsernameResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthCreateUsernameResult
+        public sealed class InvalidClientId : AuthCreateUsernameResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -2885,7 +3359,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthCreateUsernameResult
+        public sealed class IpBlocked : AuthCreateUsernameResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -2894,7 +3368,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthCreateUsernameResult
+        public sealed class AppNotFound : AuthCreateUsernameResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2903,7 +3377,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthCreateUsernameResult
+        public sealed class ProviderConfigNotFound : AuthCreateUsernameResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2912,7 +3386,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_already_exists</c>.</remarks>
-        public sealed class UsernameAlreadyExists : AuthCreateUsernameResult
+        public sealed class UsernameAlreadyExists : AuthCreateUsernameResult, IUsernameAlreadyExistsOutcome
         {
             public UsernameAlreadyExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -2981,7 +3455,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_verify_failed</c>.</remarks>
-        public sealed class UsernameVerifyFailed : AuthLoginUsernameResult
+        public sealed class UsernameVerifyFailed : AuthLoginUsernameResult, IUsernameVerifyFailedOutcome
         {
             public UsernameVerifyFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -2989,17 +3463,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLoginUsernameResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthLoginUsernameResult
+        public sealed class InvalidClientId : AuthLoginUsernameResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -3008,7 +3473,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLoginUsernameResult
+        public sealed class IpBlocked : AuthLoginUsernameResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -3017,7 +3482,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLoginUsernameResult
+        public sealed class AppNotFound : AuthLoginUsernameResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3026,7 +3491,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthLoginUsernameResult
+        public sealed class ProviderConfigNotFound : AuthLoginUsernameResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3095,7 +3560,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthChangeUsernamePasswordResult
+        public sealed class AppIdMismatch : AuthChangeUsernamePasswordResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -3104,7 +3569,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthChangeUsernamePasswordResult
+        public sealed class InvalidGatewayContext : AuthChangeUsernamePasswordResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -3113,7 +3578,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>same_password</c>.</remarks>
-        public sealed class SamePassword : AuthChangeUsernamePasswordResult
+        public sealed class SamePassword : AuthChangeUsernamePasswordResult, ISamePasswordOutcome
         {
             public SamePassword(string? rawResponse = null)
                 : base(rawResponse)
@@ -3122,7 +3587,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_verify_failed</c>.</remarks>
-        public sealed class UsernameVerifyFailed : AuthChangeUsernamePasswordResult
+        public sealed class UsernameVerifyFailed : AuthChangeUsernamePasswordResult, IUsernameVerifyFailedOutcome
         {
             public UsernameVerifyFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -3130,17 +3595,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthChangeUsernamePasswordResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthChangeUsernamePasswordResult
+        public sealed class IpBlocked : AuthChangeUsernamePasswordResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -3149,7 +3605,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthChangeUsernamePasswordResult
+        public sealed class AppNotFound : AuthChangeUsernamePasswordResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3158,7 +3614,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_exist</c>.</remarks>
-        public sealed class ProviderNotExist : AuthChangeUsernamePasswordResult
+        public sealed class ProviderNotExist : AuthChangeUsernamePasswordResult, IProviderNotExistOutcome
         {
             public ProviderNotExist(string? rawResponse = null)
                 : base(rawResponse)
@@ -3167,7 +3623,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>username_not_found</c>.</remarks>
-        public sealed class UsernameNotFound : AuthChangeUsernamePasswordResult
+        public sealed class UsernameNotFound : AuthChangeUsernamePasswordResult, IUsernameNotFoundOutcome
         {
             public UsernameNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3176,7 +3632,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>token_revoke_failed</c>.</remarks>
-        public sealed class TokenRevokeFailed : AuthChangeUsernamePasswordResult
+        public sealed class TokenRevokeFailed : AuthChangeUsernamePasswordResult, ITokenRevokeFailedOutcome
         {
             public TokenRevokeFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -3245,7 +3701,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_key</c>.</remarks>
-        public sealed class InvalidGrantKey : AuthLoginCustomProviderResult
+        public sealed class InvalidGrantKey : AuthLoginCustomProviderResult, IInvalidGrantKeyOutcome
         {
             public InvalidGrantKey(string? rawResponse = null)
                 : base(rawResponse)
@@ -3254,7 +3710,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_supported</c>.</remarks>
-        public sealed class ProviderNotSupported : AuthLoginCustomProviderResult
+        public sealed class ProviderNotSupported : AuthLoginCustomProviderResult, IProviderNotSupportedOutcome
         {
             public ProviderNotSupported(string? rawResponse = null)
                 : base(rawResponse)
@@ -3262,17 +3718,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLoginCustomProviderResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>invalid_client_id</c>.</remarks>
-        public sealed class InvalidClientId : AuthLoginCustomProviderResult
+        public sealed class InvalidClientId : AuthLoginCustomProviderResult, IInvalidClientIdOutcome
         {
             public InvalidClientId(string? rawResponse = null)
                 : base(rawResponse)
@@ -3281,7 +3728,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLoginCustomProviderResult
+        public sealed class IpBlocked : AuthLoginCustomProviderResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -3290,7 +3737,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLoginCustomProviderResult
+        public sealed class AppNotFound : AuthLoginCustomProviderResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3299,7 +3746,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthLoginCustomProviderResult
+        public sealed class ProviderConfigNotFound : AuthLoginCustomProviderResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3368,7 +3815,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthLinkCustomProviderResult
+        public sealed class AppIdMismatch : AuthLinkCustomProviderResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -3377,7 +3824,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthLinkCustomProviderResult
+        public sealed class InvalidGatewayContext : AuthLinkCustomProviderResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -3386,7 +3833,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_key</c>.</remarks>
-        public sealed class InvalidGrantKey : AuthLinkCustomProviderResult
+        public sealed class InvalidGrantKey : AuthLinkCustomProviderResult, IInvalidGrantKeyOutcome
         {
             public InvalidGrantKey(string? rawResponse = null)
                 : base(rawResponse)
@@ -3395,7 +3842,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_id_does_not_match</c>.</remarks>
-        public sealed class PlayerIdDoesNotMatch : AuthLinkCustomProviderResult
+        public sealed class PlayerIdDoesNotMatch : AuthLinkCustomProviderResult, IPlayerIdDoesNotMatchOutcome
         {
             public PlayerIdDoesNotMatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -3404,7 +3851,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_not_supported</c>.</remarks>
-        public sealed class ProviderNotSupported : AuthLinkCustomProviderResult
+        public sealed class ProviderNotSupported : AuthLinkCustomProviderResult, IProviderNotSupportedOutcome
         {
             public ProviderNotSupported(string? rawResponse = null)
                 : base(rawResponse)
@@ -3413,7 +3860,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_type_already_exists</c>.</remarks>
-        public sealed class ProviderTypeAlreadyExists : AuthLinkCustomProviderResult
+        public sealed class ProviderTypeAlreadyExists : AuthLinkCustomProviderResult, IProviderTypeAlreadyExistsOutcome
         {
             public ProviderTypeAlreadyExists(string? rawResponse = null)
                 : base(rawResponse)
@@ -3422,7 +3869,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_owned_by_other</c>.</remarks>
-        public sealed class ProviderOwnedByOther : AuthLinkCustomProviderResult
+        public sealed class ProviderOwnedByOther : AuthLinkCustomProviderResult, IProviderOwnedByOtherOutcome
         {
             public ProviderOwnedByOther(string? rawResponse = null)
                 : base(rawResponse)
@@ -3431,7 +3878,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_already_connected</c>.</remarks>
-        public sealed class ProviderAlreadyConnected : AuthLinkCustomProviderResult
+        public sealed class ProviderAlreadyConnected : AuthLinkCustomProviderResult, IProviderAlreadyConnectedOutcome
         {
             public ProviderAlreadyConnected(string? rawResponse = null)
                 : base(rawResponse)
@@ -3439,17 +3886,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthLinkCustomProviderResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
-        public sealed class IpBlocked : AuthLinkCustomProviderResult
+        public sealed class IpBlocked : AuthLinkCustomProviderResult, IIpBlockedOutcome
         {
             public IpBlocked(string? rawResponse = null)
                 : base(rawResponse)
@@ -3458,7 +3896,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthLinkCustomProviderResult
+        public sealed class AppNotFound : AuthLinkCustomProviderResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3467,7 +3905,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_not_found</c>.</remarks>
-        public sealed class PlayerNotFound : AuthLinkCustomProviderResult
+        public sealed class PlayerNotFound : AuthLinkCustomProviderResult, IPlayerNotFoundOutcome
         {
             public PlayerNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3476,7 +3914,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>provider_config_not_found</c>.</remarks>
-        public sealed class ProviderConfigNotFound : AuthLinkCustomProviderResult
+        public sealed class ProviderConfigNotFound : AuthLinkCustomProviderResult, IProviderConfigNotFoundOutcome
         {
             public ProviderConfigNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3545,7 +3983,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthGetBlockStatusResult
+        public sealed class AppIdMismatch : AuthGetBlockStatusResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -3554,7 +3992,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthGetBlockStatusResult
+        public sealed class InvalidGatewayContext : AuthGetBlockStatusResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -3562,17 +4000,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthGetBlockStatusResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthGetBlockStatusResult
+        public sealed class AppNotFound : AuthGetBlockStatusResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3581,7 +4010,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>block_type_not_found</c>.</remarks>
-        public sealed class BlockTypeNotFound : AuthGetBlockStatusResult
+        public sealed class BlockTypeNotFound : AuthGetBlockStatusResult, IBlockTypeNotFoundOutcome
         {
             public BlockTypeNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3590,7 +4019,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>block_type_content_not_found</c>.</remarks>
-        public sealed class BlockTypeContentNotFound : AuthGetBlockStatusResult
+        public sealed class BlockTypeContentNotFound : AuthGetBlockStatusResult, IBlockTypeContentNotFoundOutcome
         {
             public BlockTypeContentNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3659,7 +4088,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
-        public sealed class AppIdMismatch : AuthWithdrawPlayerResult
+        public sealed class AppIdMismatch : AuthWithdrawPlayerResult, IAppIdMismatchOutcome
         {
             public AppIdMismatch(string? rawResponse = null)
                 : base(rawResponse)
@@ -3668,7 +4097,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
-        public sealed class InvalidGatewayContext : AuthWithdrawPlayerResult
+        public sealed class InvalidGatewayContext : AuthWithdrawPlayerResult, IInvalidGatewayContextOutcome
         {
             public InvalidGatewayContext(string? rawResponse = null)
                 : base(rawResponse)
@@ -3676,17 +4105,8 @@ namespace Hive.Axyl.Auth
                 SetOutcome();
             }
         }
-        /// <remarks>Maps to wire outcome code <c>terminate_service</c>.</remarks>
-        public sealed class TerminateService : AuthWithdrawPlayerResult
-        {
-            public TerminateService(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
         /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
-        public sealed class AppNotFound : AuthWithdrawPlayerResult
+        public sealed class AppNotFound : AuthWithdrawPlayerResult, IAppNotFoundOutcome
         {
             public AppNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3695,7 +4115,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>player_not_found</c>.</remarks>
-        public sealed class PlayerNotFound : AuthWithdrawPlayerResult
+        public sealed class PlayerNotFound : AuthWithdrawPlayerResult, IPlayerNotFoundOutcome
         {
             public PlayerNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3704,7 +4124,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>token_revoke_failed</c>.</remarks>
-        public sealed class TokenRevokeFailed : AuthWithdrawPlayerResult
+        public sealed class TokenRevokeFailed : AuthWithdrawPlayerResult, ITokenRevokeFailedOutcome
         {
             public TokenRevokeFailed(string? rawResponse = null)
                 : base(rawResponse)

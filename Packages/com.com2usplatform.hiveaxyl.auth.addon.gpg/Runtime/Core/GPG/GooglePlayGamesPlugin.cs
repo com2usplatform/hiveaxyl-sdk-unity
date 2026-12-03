@@ -19,10 +19,11 @@ namespace Hive.Axyl.Auth.Addon.GPG
     /// guard and programmatic cancellation.
     /// </summary>
     /// <remarks>
-    /// Constructing this plugin registers the native Play Games adapter with the
-    /// dispatcher via the generated <see cref="GooglePlayGamesService.Register"/>,
-    /// so bridge calls reach it on Android; off-Android targets leave the dispatcher
-    /// without a registered plugin, so calls surface as a Failure rather than throwing.
+    /// <c>AddGooglePlayGames()</c> registers the native Play Games adapter with the
+    /// dispatcher, so bridge calls reach it on Android. In the Editor and on
+    /// non-Android targets it registers nothing, so
+    /// <c>HiveCore.Resolve</c> throws <c>RegistrationNotFoundException</c>; guard
+    /// with <c>TryResolve</c>.
     /// <para>
     /// Cancellation: both the caller's <see cref="CancellationToken"/> and
     /// <see cref="CancelCurrentSignIn"/> resolve a pending <see cref="SignInAsync"/>
@@ -46,11 +47,12 @@ namespace Hive.Axyl.Auth.Addon.GPG
         private CancellationTokenSource? m_inflightSignIn;
 
         /// <summary>
-        /// Production constructor. Registers the native plugin with the dispatcher
-        /// (generated <see cref="GooglePlayGamesService.Register"/>) and dispatches
-        /// through a fresh generated bridge. Idempotent — safe to construct repeatedly.
+        /// Production constructor, run only by the generated <c>AddGooglePlayGames</c>.
+        /// Registers the native plugin with the dispatcher (generated
+        /// <see cref="GooglePlayGamesService.Register"/>) and dispatches through a
+        /// fresh generated bridge.
         /// </summary>
-        public GooglePlayGamesPlugin()
+        internal GooglePlayGamesPlugin()
             : this(new GooglePlayGamesServiceBridge())
         {
             GooglePlayGamesService.Register();
@@ -62,8 +64,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
-        public async Task<GooglePlayGamesServiceIsAuthenticatedResult> IsAuthenticatedAsync(
+        public Task<GooglePlayGamesServiceIsAuthenticatedResult> IsAuthenticatedAsync(
             IsAuthenticatedRequest request,
             CancellationToken ct = default)
         {
@@ -72,14 +73,11 @@ namespace Hive.Axyl.Auth.Addon.GPG
                 throw new ArgumentNullException(nameof(request));
             }
 
-            return await m_bridge.IsAuthenticatedAsync(
-                request,
-                new BridgeCallContext { Token = ct }).ConfigureAwait(false);
+            return m_bridge.IsAuthenticatedAsync(request, new BridgeCallContext { Token = ct });
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
-        public async Task<GooglePlayGamesServiceSignInResult> SignInAsync(
+        public Task<GooglePlayGamesServiceSignInResult> SignInAsync(
             SignInRequest request,
             CancellationToken ct = default)
         {
@@ -88,6 +86,14 @@ namespace Hive.Axyl.Auth.Addon.GPG
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // The null check above throws synchronously; only the session runs async.
+            return SignInInSessionAsync(request, ct);
+        }
+
+        private async Task<GooglePlayGamesServiceSignInResult> SignInInSessionAsync(
+            SignInRequest request,
+            CancellationToken ct)
+        {
             // Single-session: a second concurrent SignIn returns
             // FailedPrecondition immediately — no bridge dispatch occurs.
             CancellationTokenSource? linked = null;
@@ -131,10 +137,9 @@ namespace Hive.Axyl.Auth.Addon.GPG
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">Thrown when <c>WebClientId</c> is null/empty
         /// (fail-fast — an App-side construction error, not a runtime failure).</exception>
-        public async Task<GooglePlayGamesServiceRequestServerSideAccessResult> RequestServerSideAccessAsync(
+        public Task<GooglePlayGamesServiceRequestServerSideAccessResult> RequestServerSideAccessAsync(
             RequestServerSideAccessRequest request,
             CancellationToken ct = default)
         {
@@ -151,9 +156,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
                     "WebClientId must not be null or empty.", nameof(request));
             }
 
-            return await m_bridge.RequestServerSideAccessAsync(
-                request,
-                new BridgeCallContext { Token = ct }).ConfigureAwait(false);
+            return m_bridge.RequestServerSideAccessAsync(request, new BridgeCallContext { Token = ct });
         }
 
         /// <inheritdoc />

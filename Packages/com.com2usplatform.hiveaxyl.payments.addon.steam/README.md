@@ -49,7 +49,7 @@ plugin.MicroTxnAuthorizationResponse += response =>
 // Register the listener when entering the IAP flow. Always inspect the Result:
 // discarding it leaves the listener unregistered while the event stays subscribed,
 // so the Steam callback never arrives (a silent failure).
-var startResult = await plugin.StartCallbackListenerAsync();
+var startResult = await plugin.StartCallbackListenerAsync(new StartCallbackListenerRequest());
 switch (startResult)
 {
     case SteamMicrotransactionsServiceStartCallbackListenerResult.Success:
@@ -67,8 +67,9 @@ switch (startResult)
 
 // ... purchase flow runs; Steam delivers the callback to the handler above ...
 
-// Unregister when leaving the IAP flow. Stop is a cleanup operation: on a live
-// plugin it always succeeds, ignores cancellation, and is idempotent when
-// nothing is registered.
-await plugin.StopCallbackListenerAsync();
+// Unregister when leaving the IAP flow. On a live plugin Stop succeeds and is
+// idempotent when nothing is registered. A call whose token is already
+// cancelled returns a cancelled failure and leaves the listener registered
+// until the next Stop or Dispose.
+await plugin.StopCallbackListenerAsync(new StopCallbackListenerRequest());
 ```

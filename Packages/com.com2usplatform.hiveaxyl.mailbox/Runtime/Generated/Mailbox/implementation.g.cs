@@ -37,6 +37,17 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new MailboxSendMailResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var url = $"{m_baseUrl}/mailbox/v1/mail/send";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             httpRequest.Headers["Content-Type"] = "application/json";
@@ -48,6 +59,12 @@ namespace Hive.Axyl.Mailbox
             // SDK-owned Idempotency-Key (UUID v4), set once per logical call so it
             // stays stable across transport retries; caller may override via context.
             httpRequest.Headers["Idempotency-Key"] = context?.IdempotencyKey ?? System.Guid.NewGuid().ToString();
+            // The declaration is what makes this call safe to repeat, so the
+            // transport may retry it after a 5xx or a connection failure without
+            // the caller opting in. TransportPipeline folds Context.Policy in on
+            // top (true wins), so a caller can still turn it on elsewhere.
+            httpRequest.Options ??= new RequestOptions();
+            httpRequest.Options.IsIdempotent = true;
             if (context != null)
             {
                 httpRequest.Context = context;
@@ -97,8 +114,6 @@ namespace Hive.Axyl.Mailbox
                 case ParsedResponse.ResponseKind.Outcome:
                     switch (parsed.OutcomeCode)
                     {
-                        case "broadcast_mail_not_allowed_for_user":
-                            return new MailboxSendMailResult.BroadcastMailNotAllowedForUser(parsed.Body);
                         case "bad_request":
                         case "invalid_parameter":
                         case "missing_field":
@@ -114,11 +129,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxSendMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -148,7 +163,7 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{request.MailId}/revoke";
+            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{System.Uri.EscapeDataString(request.MailId)}/revoke";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             if (context != null)
             {
@@ -214,11 +229,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxRevokeMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -239,6 +254,110 @@ namespace Hive.Axyl.Mailbox
             }
         }
 
+        public async Task<MailboxResendMailResult> ResendMailAsync(
+            ResendMailRequest request,
+            ApiCallContext? context = null)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{System.Uri.EscapeDataString(request.MailId)}/resend";
+            var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
+            if (context != null)
+            {
+                httpRequest.Context = context;
+            }
+
+#if UNITY_WEBGL
+            // Resume on the caller's context (required on single-threaded WebGL;
+            // ConfigureAwait(false) here queues to a ThreadPool that never runs).
+            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default);
+#else
+            var sent = await m_transport.SendAsync(httpRequest, context?.Token ?? default).ConfigureAwait(false);
+#endif
+            if (!sent.IsOk)
+            {
+                return new MailboxResendMailResult.Failure(sent.Error);
+            }
+
+            var response = sent.Value;
+            string? body = response.Body != null && response.Body.Length > 0
+                ? Encoding.UTF8.GetString(response.Body)
+                : null;
+            string? contentType = response.Headers.TryGetValue("Content-Type", out var __ct) ? __ct : null;
+            var parsed = ResponseParser.Parse(response.StatusCode, contentType, body, null);
+
+            switch (parsed.Kind)
+            {
+                case ParsedResponse.ResponseKind.Success:
+                {
+                    try
+                    {
+                        var __r = new JsonReader(parsed.Body ?? "{}");
+                        __r.Read();
+                        var __data = AcceptedResponseData.FromJson(__r);
+                        return new MailboxResendMailResult.Success(__data, parsed.Body);
+                    }
+                    catch (Exception __ex)
+                    {
+                        // The 2xx response is untrusted server input: any deserialization
+                        // failure (malformed JSON body, a missing/unparseable response
+                        // header, numeric overflow, a oneOf discriminator mismatch) must
+                        // surface as a typed failure, not throw out of the capability.
+                        return new MailboxResendMailResult.Failure(
+                            new HiveError(HiveErrorCode.Internal, "Malformed success response: " + __ex.Message),
+                            parsed.Body);
+                    }
+                }
+                case ParsedResponse.ResponseKind.Outcome:
+                    switch (parsed.OutcomeCode)
+                    {
+                        case "mail_already_dispatched":
+                            return new MailboxResendMailResult.MailAlreadyDispatched(parsed.Body);
+                        case "mail_not_resendable":
+                            return new MailboxResendMailResult.MailNotResendable(parsed.Body);
+                        case "bad_request":
+                        case "invalid_parameter":
+                        case "missing_field":
+                        case "missing_app_id":
+                        case "unauthorized":
+                        case "token_expired":
+                        case "forbidden":
+                        case "resource_not_found":
+                        case "method_not_allowed":
+                        case "resource_conflict":
+                        case "unprocessable_content":
+                        case "rate_limit_exceeded":
+                        case "internal_error":
+                        case "service_unavailable":
+                            // Declared by this API as common failures, so these are failures
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
+                            return new MailboxResendMailResult.Failure(
+                                ResponseParser.CommonFailure(response.StatusCode, body), body);
+                        default:
+                            return new MailboxResendMailResult.UnknownOutcome(parsed.OutcomeCode!, parsed.Body!);
+                    }
+                case ParsedResponse.ResponseKind.UntypedProblem:
+                    // ``parsed.Body`` is null for the UntypedProblem kind, so source
+                    // the raw error body from the outer ``body`` string — otherwise the very
+                    // HTTP error body callers most want to inspect would be dropped.
+                    return new MailboxResendMailResult.Failure(parsed.UntypedProblem!, body);
+                default:
+                    // Defensive/unreachable (all response kinds are handled above);
+                    // forwards the outer ``body`` for the same reason as the UntypedProblem branch — raw is
+                    // sourced from ``body``, not ``parsed.Body``.
+                    return new MailboxResendMailResult.Failure(
+                        new HiveError(HiveErrorCode.Internal, "Unclassified response."),
+                        body);
+            }
+        }
+
         public async Task<MailboxMarkMailAsReadResult> MarkMailAsReadAsync(
             MarkMailAsReadRequest request,
             ApiCallContext? context = null)
@@ -248,7 +367,18 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var url = $"{m_baseUrl}/mailbox/v1/mails/received/{request.MailRecipientId}/mark-as-read";
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new MailboxMarkMailAsReadResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
+            var url = $"{m_baseUrl}/mailbox/v1/mails/received/{System.Uri.EscapeDataString(request.MailRecipientId)}/mark-as-read";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             httpRequest.Headers["Content-Type"] = "application/json";
             {
@@ -320,11 +450,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxMarkMailAsReadResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -354,6 +484,17 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new MailboxGetSentMailsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var __query = new System.Collections.Generic.List<string>();
             if (!string.IsNullOrEmpty(request.MailCategory))
             {
@@ -361,11 +502,11 @@ namespace Hive.Axyl.Mailbox
             }
             if (request.MailContentType.HasValue)
             {
-                __query.Add("mailContentType=" + System.Uri.EscapeDataString(SentMailSearchRequestMailContentTypeWire.ToWire(request.MailContentType.Value)));
+                __query.Add("mailContentType=" + System.Uri.EscapeDataString(request.MailContentType.Value.Value!));
             }
             if (request.MailStatus.HasValue)
             {
-                __query.Add("mailStatus=" + System.Uri.EscapeDataString(SentMailSearchRequestMailStatusWire.ToWire(request.MailStatus.Value)));
+                __query.Add("mailStatus=" + System.Uri.EscapeDataString(request.MailStatus.Value.Value!));
             }
             if (!string.IsNullOrEmpty(request.Cursor))
             {
@@ -440,11 +581,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxGetSentMailsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -474,7 +615,7 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{request.MailId}";
+            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{System.Uri.EscapeDataString(request.MailId)}";
             var httpRequest = new HttpRequest(HiveHttpMethod.Get, url);
             if (context != null)
             {
@@ -540,11 +681,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxGetMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -574,7 +715,7 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{request.MailId}";
+            var url = $"{m_baseUrl}/mailbox/v1/mails/sent/{System.Uri.EscapeDataString(request.MailId)}";
             var httpRequest = new HttpRequest(HiveHttpMethod.Delete, url);
             if (context != null)
             {
@@ -640,11 +781,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxDeleteSentMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -674,10 +815,21 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new MailboxGetReceivedMailsResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var __query = new System.Collections.Generic.List<string>();
             if (request.Language.HasValue)
             {
-                __query.Add("language=" + System.Uri.EscapeDataString(LanguageCodeWire.ToWire(request.Language.Value)));
+                __query.Add("language=" + System.Uri.EscapeDataString(request.Language.Value.Value!));
             }
             if (!string.IsNullOrEmpty(request.MailCategory))
             {
@@ -685,7 +837,7 @@ namespace Hive.Axyl.Mailbox
             }
             if (request.MailContentType.HasValue)
             {
-                __query.Add("mailContentType=" + System.Uri.EscapeDataString(ReceivedMailSearchRequestMailContentTypeWire.ToWire(request.MailContentType.Value)));
+                __query.Add("mailContentType=" + System.Uri.EscapeDataString(request.MailContentType.Value.Value!));
             }
             if (request.TextRead.HasValue)
             {
@@ -701,7 +853,7 @@ namespace Hive.Axyl.Mailbox
             }
             if (request.Direction.HasValue)
             {
-                __query.Add("direction=" + System.Uri.EscapeDataString(ReceivedMailSearchRequestDirectionWire.ToWire(request.Direction.Value)));
+                __query.Add("direction=" + System.Uri.EscapeDataString(request.Direction.Value.Value!));
             }
             __query.Add("size=" + System.Uri.EscapeDataString(request.Size.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             var url = __query.Count > 0
@@ -772,11 +924,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxGetReceivedMailsResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -806,11 +958,22 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new MailboxGetReceivedMailResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var __query = new System.Collections.Generic.List<string>();
-            __query.Add("language=" + System.Uri.EscapeDataString(LanguageCodeWire.ToWire(request.Language)));
+            __query.Add("language=" + System.Uri.EscapeDataString(request.Language.Value!));
             var url = __query.Count > 0
-                ? $"{m_baseUrl}/mailbox/v1/mails/received/{request.MailRecipientId}?" + string.Join("&", __query)
-                : $"{m_baseUrl}/mailbox/v1/mails/received/{request.MailRecipientId}";
+                ? $"{m_baseUrl}/mailbox/v1/mails/received/{System.Uri.EscapeDataString(request.MailRecipientId)}?" + string.Join("&", __query)
+                : $"{m_baseUrl}/mailbox/v1/mails/received/{System.Uri.EscapeDataString(request.MailRecipientId)}";
             var httpRequest = new HttpRequest(HiveHttpMethod.Get, url);
             if (context != null)
             {
@@ -876,11 +1039,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxGetReceivedMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -910,7 +1073,7 @@ namespace Hive.Axyl.Mailbox
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var url = $"{m_baseUrl}/mailbox/v1/mails/received/{request.MailRecipientId}";
+            var url = $"{m_baseUrl}/mailbox/v1/mails/received/{System.Uri.EscapeDataString(request.MailRecipientId)}";
             var httpRequest = new HttpRequest(HiveHttpMethod.Delete, url);
             if (context != null)
             {
@@ -976,11 +1139,11 @@ namespace Hive.Axyl.Mailbox
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new MailboxDeleteReceivedMailResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

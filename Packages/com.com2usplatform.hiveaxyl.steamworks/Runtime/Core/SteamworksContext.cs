@@ -7,8 +7,9 @@ namespace Hive.Axyl.Steamworks
     /// Creates the platform-appropriate <see cref="ISteamworksContext"/> implementation.
     /// </summary>
     /// <remarks>
-    /// Supported platforms: Windows (StandaloneWindows64) and macOS (StandaloneOSX).
-    /// All other targets receive a stub implementation that always reports
+    /// The Windows and macOS standalone builds receive the desktop implementation
+    /// backed by Steamworks.NET. All other platforms receive a stub
+    /// implementation that always reports
     /// <see cref="ISteamworksContext.IsInitialized"/> as <c>false</c>.
     /// </remarks>
     public static class SteamworksContext

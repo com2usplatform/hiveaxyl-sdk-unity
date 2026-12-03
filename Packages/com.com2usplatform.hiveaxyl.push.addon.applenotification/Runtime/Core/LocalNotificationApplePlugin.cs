@@ -1,7 +1,6 @@
 // Copyright (c) Com2uS Platform Corp. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Hive.Axyl.Core;
@@ -22,10 +21,10 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     /// <see cref="NotificationPresented"/> / <see cref="NotificationOpened"/> C#
     /// events, matching the APNs sibling.
     /// <para>
-    /// Construction registers the native <c>LocalNotificationAppleService</c>
-    /// plugin with Core's dispatcher, so the game must run
-    /// <c>HiveBootstrap.Initialize</c> beforehand. In the Editor and on targets other
-    /// than macOS the port stays unregistered, so <c>HiveCore.Resolve</c> throws
+    /// <c>AddAppleNotification()</c> registers the native
+    /// <c>LocalNotificationAppleService</c> plugin with Core's dispatcher. In the
+    /// Editor and on targets other than macOS the Plugin stays unregistered, so
+    /// <c>HiveCore.Resolve</c> throws
     /// <see cref="RegistrationNotFoundException"/>.
     /// </para>
     /// <para>
@@ -51,7 +50,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
         // Apple's UNTimeIntervalNotificationTrigger requires a repeating
         // interval of at least 60 seconds.
-        private static readonly TimeSpan k_MinRepeatInterval = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan s_minRepeatInterval = TimeSpan.FromSeconds(60);
 
         private readonly ILocalNotificationAppleServiceBridge m_bridge;
         private readonly INativeBridge m_nativeBridge;
@@ -69,16 +68,17 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         public event Action<LocalNotificationOpened> NotificationOpened;
 
         /// <summary>
-        /// Creates a plugin wired to the given native bridge.
+        /// Creates a plugin wired to the given native bridge. Only the generated
+        /// <c>AddAppleNotification</c> constructs it.
         /// </summary>
         /// <param name="nativeBridge">The SDK's native bridge.</param>
-        public LocalNotificationApplePlugin(INativeBridge nativeBridge)
+        internal LocalNotificationApplePlugin(INativeBridge nativeBridge)
             : this(new LocalNotificationAppleServiceBridge(), nativeBridge)
         {
             try
             {
                 // Register the native plugin with the dispatcher so bridge calls
-                // reach it. Idempotent — safe to construct repeatedly.
+                // reach it.
                 LocalNotificationAppleService.Register();
             }
             catch (Exception)
@@ -120,113 +120,95 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceRequestPermissionResult> RequestPermissionAsync(
-            IReadOnlyList<UNLocalAuthorizationOption> options,
+            RequestPermissionRequest request,
             CancellationToken ct = default)
         {
-            if (options == null)
+            Required(request);
+            if (request.Options == null)
             {
-                throw new ArgumentNullException(nameof(options));
+                throw new ArgumentNullException(nameof(request), "request.Options must not be null.");
             }
 
-            return m_bridge.RequestPermissionAsync(
-                new RequestPermissionRequest { Options = options },
-                Context(ct));
+            return m_bridge.RequestPermissionAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceSetBadgeCountResult> SetBadgeCountAsync(
-            int count,
+            SetBadgeCountRequest request,
             CancellationToken ct = default)
-        {
-            return m_bridge.SetBadgeCountAsync(
-                new SetBadgeCountRequest { Count = count },
-                Context(ct));
-        }
+            => m_bridge.SetBadgeCountAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceRegisterCategoryResult> RegisterCategoryAsync(
-            IReadOnlyList<CategorySpec> categories,
+            RegisterCategoryRequest request,
             CancellationToken ct = default)
         {
-            if (categories == null)
+            Required(request);
+            if (request.Categories == null)
             {
-                throw new ArgumentNullException(nameof(categories));
+                throw new ArgumentNullException(nameof(request), "request.Categories must not be null.");
             }
 
-            foreach (CategorySpec category in categories)
+            foreach (CategorySpec category in request.Categories)
             {
                 if (category == null)
                 {
-                    throw new ArgumentException("categories must not contain null entries.", nameof(categories));
+                    throw new ArgumentException("request.Categories must not contain null entries.", nameof(request));
                 }
 
                 if (string.IsNullOrEmpty(category.Identifier))
                 {
-                    throw new ArgumentException("Each category identifier must not be empty.", nameof(categories));
+                    throw new ArgumentException("Each category identifier must not be empty.", nameof(request));
                 }
             }
 
-            return m_bridge.RegisterCategoryAsync(
-                new RegisterCategoryRequest { Categories = categories },
-                Context(ct));
+            return m_bridge.RegisterCategoryAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceScheduleTimeIntervalResult> ScheduleTimeIntervalAsync(
-            string notificationId,
-            NotificationContent content,
-            TimeSpan interval,
-            bool repeats,
+            ScheduleTimeIntervalRequest request,
             CancellationToken ct = default)
         {
-            RequireNotificationId(notificationId);
+            Required(request);
+            RequireNotificationId(request.NotificationId, nameof(request));
 
-            if (content == null)
+            if (request.Content == null)
             {
-                throw new ArgumentNullException(nameof(content));
+                throw new ArgumentNullException(nameof(request), "request.Content must not be null.");
             }
 
-            if (interval <= TimeSpan.Zero)
+            if (request.Interval <= TimeSpan.Zero)
             {
-                throw new ArgumentException("interval must be greater than zero.", nameof(interval));
+                throw new ArgumentException("request.Interval must be greater than zero.", nameof(request));
             }
 
-            if (repeats && interval < k_MinRepeatInterval)
+            if (request.Repeats && request.Interval < s_minRepeatInterval)
             {
                 throw new ArgumentException(
-                    "A repeating time-interval trigger requires interval >= 60 seconds (Apple constraint).",
-                    nameof(interval));
+                    "A repeating time-interval trigger requires request.Interval of at least 60 seconds (Apple constraint).",
+                    nameof(request));
             }
 
-            return m_bridge.ScheduleTimeIntervalAsync(
-                new ScheduleTimeIntervalRequest
-                {
-                    NotificationId = notificationId,
-                    Content = content,
-                    IntervalMillis = (long)interval.TotalMilliseconds,
-                    Repeats = repeats,
-                },
-                Context(ct));
+            return m_bridge.ScheduleTimeIntervalAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceScheduleCalendarResult> ScheduleCalendarAsync(
-            string notificationId,
-            NotificationContent content,
-            DateComponents dateComponents,
-            bool repeats,
+            ScheduleCalendarRequest request,
             CancellationToken ct = default)
         {
-            RequireNotificationId(notificationId);
+            Required(request);
+            RequireNotificationId(request.NotificationId, nameof(request));
 
-            if (content == null)
+            if (request.Content == null)
             {
-                throw new ArgumentNullException(nameof(content));
+                throw new ArgumentNullException(nameof(request), "request.Content must not be null.");
             }
 
-            if (dateComponents == null)
+            if (request.DateComponents == null)
             {
-                throw new ArgumentNullException(nameof(dateComponents));
+                throw new ArgumentNullException(nameof(request), "request.DateComponents must not be null.");
             }
 
             // The dateComponents are forwarded raw — the plugin does not
@@ -235,110 +217,98 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
             // an OS implementation defect, not an SDK constraint — so the game omits
             // the year for a periodic schedule (weekday+hour+minute for weekly, etc.);
             // the SDK does not force that choice.
-            return m_bridge.ScheduleCalendarAsync(
-                new ScheduleCalendarRequest
-                {
-                    NotificationId = notificationId,
-                    Content = content,
-                    DateComponents = dateComponents,
-                    Repeats = repeats,
-                },
-                Context(ct));
+            return m_bridge.ScheduleCalendarAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceCancelPendingResult> CancelPendingAsync(
-            string notificationId,
+            CancelPendingRequest request,
             CancellationToken ct = default)
         {
-            if (notificationId == null)
+            Required(request);
+            if (request.NotificationId == null)
             {
-                throw new ArgumentNullException(nameof(notificationId));
+                throw new ArgumentNullException(nameof(request), "request.NotificationId must not be null.");
             }
 
-            return m_bridge.CancelPendingAsync(
-                new CancelPendingRequest { NotificationId = notificationId },
-                Context(ct));
+            return m_bridge.CancelPendingAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceCancelDeliveredResult> CancelDeliveredAsync(
-            string notificationId,
+            CancelDeliveredRequest request,
             CancellationToken ct = default)
         {
-            if (notificationId == null)
+            Required(request);
+            if (request.NotificationId == null)
             {
-                throw new ArgumentNullException(nameof(notificationId));
+                throw new ArgumentNullException(nameof(request), "request.NotificationId must not be null.");
             }
 
-            return m_bridge.CancelDeliveredAsync(
-                new CancelDeliveredRequest { NotificationId = notificationId },
-                Context(ct));
+            return m_bridge.CancelDeliveredAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
-        public Task<LocalNotificationAppleServiceListPendingResult> ListPendingAsync(CancellationToken ct = default)
-            => m_bridge.ListPendingAsync(new ListPendingRequest(), Context(ct));
+        public Task<LocalNotificationAppleServiceListPendingResult> ListPendingAsync(
+            ListPendingRequest request, CancellationToken ct = default)
+            => m_bridge.ListPendingAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<LocalNotificationAppleServiceListDeliveredResult> ListDeliveredAsync(CancellationToken ct = default)
-            => m_bridge.ListDeliveredAsync(new ListDeliveredRequest(), Context(ct));
+        public Task<LocalNotificationAppleServiceListDeliveredResult> ListDeliveredAsync(
+            ListDeliveredRequest request, CancellationToken ct = default)
+            => m_bridge.ListDeliveredAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceNotifyWillPresentNotificationResult> NotifyWillPresentNotificationAsync(
-            NotificationPayload notification,
+            NotifyWillPresentNotificationRequest request,
             CancellationToken ct = default)
         {
-            if (notification == null)
+            Required(request);
+            if (request.Notification == null)
             {
-                throw new ArgumentNullException(nameof(notification));
+                throw new ArgumentNullException(nameof(request), "request.Notification must not be null.");
             }
 
-            return m_bridge.NotifyWillPresentNotificationAsync(
-                new NotifyWillPresentNotificationRequest { Notification = notification },
-                Context(ct));
+            return m_bridge.NotifyWillPresentNotificationAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<LocalNotificationAppleServiceNotifyDidReceiveResponseResult> NotifyDidReceiveResponseAsync(
-            NotificationPayload notification,
-            string actionIdentifier,
+            NotifyDidReceiveResponseRequest request,
             CancellationToken ct = default)
         {
-            if (notification == null)
+            Required(request);
+            if (request.Notification == null)
             {
-                throw new ArgumentNullException(nameof(notification));
+                throw new ArgumentNullException(nameof(request), "request.Notification must not be null.");
             }
 
-            if (actionIdentifier == null)
+            if (request.ActionIdentifier == null)
             {
-                throw new ArgumentNullException(nameof(actionIdentifier));
+                throw new ArgumentNullException(nameof(request), "request.ActionIdentifier must not be null.");
             }
 
-            return m_bridge.NotifyDidReceiveResponseAsync(
-                new NotifyDidReceiveResponseRequest
-                {
-                    Notification = notification,
-                    ActionIdentifier = actionIdentifier,
-                },
-                Context(ct));
+            return m_bridge.NotifyDidReceiveResponseAsync(request, Context(ct));
         }
 
         // Empty notificationId would violate the Apple request contract; reject
         // it at the boundary. A null id is a programming
         // error surfaced as ArgumentNullException.
-        private static void RequireNotificationId(string notificationId)
+        private static void RequireNotificationId(string notificationId, string paramName)
         {
             if (notificationId == null)
             {
-                throw new ArgumentNullException(nameof(notificationId));
+                throw new ArgumentNullException(paramName, "request.NotificationId must not be null.");
             }
 
             if (notificationId.Length == 0)
             {
-                throw new ArgumentException("notificationId must not be empty.", nameof(notificationId));
+                throw new ArgumentException("request.NotificationId must not be empty.", paramName);
             }
         }
+
+        private static T Required<T>(T request) where T : class
+            => request ?? throw new ArgumentNullException(nameof(request));
 
         private static BridgeCallContext Context(CancellationToken ct)
             => new BridgeCallContext { Token = ct };
