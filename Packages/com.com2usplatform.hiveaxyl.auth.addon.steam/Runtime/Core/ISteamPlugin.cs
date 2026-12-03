@@ -1,42 +1,34 @@
 // Copyright (c) Com2uS Platform Corp. All rights reserved.
 
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Hive.Axyl.Auth.Addon.Steam
 {
-    /// <summary>
-    /// Steam authentication surface exposed to game code.
+    /// <remarks>
     /// Register via <c>b.AddSteamAuth()</c> during bootstrap, then obtain an instance
     /// with <c>HiveCore.Resolve&lt;ISteamPlugin&gt;()</c>.
-    /// Supported platforms: Windows and macOS only.
-    /// </summary>
-    /// <remarks>
+    /// <para>
     /// Prerequisites: the SDK never initializes the Steam API. The application must
     /// call <c>SteamAPI.Init()</c> once at startup (with <c>steam_appid.txt</c> in
     /// place when running outside the Steam client during development) and pump
-    /// <c>SteamAPI.RunCallbacks()</c> every frame; a call made before initialization
-    /// fails with a <c>FailedPrecondition</c> error rather than throwing.
+    /// <c>SteamAPI.RunCallbacks()</c> every frame. While the Steam client is not
+    /// running, <see cref="GetAuthTicketForWebApiAsync"/> returns a failure with
+    /// <see cref="Hive.Axyl.Core.HiveErrorCode.FailedPrecondition"/> instead of
+    /// throwing.
+    /// </para>
     /// </remarks>
-    public interface ISteamPlugin : IDisposable
+    public partial interface ISteamPlugin : IDisposable
     {
-        /// <summary>
-        /// Acquires a Steam Web API session ticket and returns it hex-encoded.
-        /// </summary>
-        Task<SteamServiceGetAuthTicketForWebApiResult> GetAuthTicketForWebApiAsync(
-            GetAuthTicketForWebApiRequest request,
-            CancellationToken ct = default);
-
         /// <summary>
         /// Releases the Steam <c>HAuthTicket</c> behind a ticket previously returned by
         /// <see cref="GetAuthTicketForWebApiAsync"/>.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// A WebApi ticket must stay alive until the backend validates it via
-        /// <c>ISteamUserAuth/AuthenticateUserTicket</c>; cancelling it earlier makes Steam
-        /// reject it as invalid. Call this once validation has completed (success or failure)
+        /// A WebApi ticket must stay alive until the Hive Axyl authentication server validates
+        /// it via <c>ISteamUserAuth/AuthenticateUserTicket</c>, which happens during
+        /// <c>IAuthService.LoginProviderAsync</c>; cancelling it earlier makes Steam reject it
+        /// as invalid. Call this once that call has completed (success or failure)
         /// so the handle is returned to Steam — Steam caps the number of concurrently
         /// outstanding auth tickets, so leaking them can make later requests fail. Tickets not
         /// released this way are cancelled only when the plugin is disposed, which is a
@@ -47,9 +39,10 @@ namespace Hive.Axyl.Auth.Addon.Steam
         /// <see cref="System.IDisposable.Dispose"/>) is a no-op. Call on the Unity main thread.
         /// </para>
         /// </remarks>
-        /// <param name="ticketHex">
-        /// The hex string from the <c>Success</c> result of <see cref="GetAuthTicketForWebApiAsync"/>.
-        /// </param>
-        void ReleaseTicket(string ticketHex);
+        /// <param name="request">Request that names the ticket to release.</param>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="request"/> or its <see cref="ReleaseTicketRequest.TicketHex"/> is <c>null</c>.
+        /// </exception>
+        void ReleaseTicket(ReleaseTicketRequest request);
     }
 }

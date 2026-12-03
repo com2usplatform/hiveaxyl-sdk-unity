@@ -15,34 +15,42 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Push.Addon.APNS
 {
     /// <summary>
-    /// Apple Push Notification service (APNs) addon. Wraps
+    /// Apple Push Notification service (APNs) addon wrapping
     /// `registerForRemoteNotifications()` device-token registration (on
     /// `UIApplication` for iOS, `NSApplication` for macOS) together with
     /// `UNUserNotificationCenter` authorization and the remote-notification
     /// delegate callbacks, exposing the device token, provider environment, and
-    /// notification payloads as raw values on iOS and macOS.
+    /// notification payloads as raw values on iOS and macOS. The addon's only state
+    /// is the cold-start payload: it holds the payload in memory until the first
+    /// `GetColdStartNotification` returns it, then clears it. It never stores the
+    /// token and installs no app delegate. The notification authorization set is
+    /// OS-global, and on macOS it is shared with the LocalNotification Apple addon.
     /// </summary>
-    public partial interface IApnsServiceBridge
+    internal partial interface IApnsServiceBridge
     {
         /// <summary>
-        /// UIApplication.registerForRemoteNotifications. Resolves once the App
-        /// forwards the OS callback via NotifyDidRegisterForRemoteNotifications,
-        /// returning the APNs device token as a lowercase hex string. Fails
-        /// UNAVAILABLE on the simulator or a didFailToRegister callback.
+        /// `registerForRemoteNotifications()` wrapper. Resolves once the game forwards
+        /// the OS callback through `NotifyDidRegisterForRemoteNotifications`, returning
+        /// the APNs device token as a lowercase hex string. Fails with
+        /// `HiveErrorCode.Unavailable` on the simulator or when the game forwards a
+        /// registration failure through `NotifyDidFailToRegister`, and with
+        /// `HiveErrorCode.FailedPrecondition` and the external code
+        /// `ENTITLEMENT_MISSING` when the `aps-environment` entitlement is absent.
         /// </summary>
         Task<ApnsServiceGetTokenResult> GetTokenAsync(
             APNSServiceGetTokenRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Reads the aps-environment entitlement and maps it to the provider
-        /// environment (development -&gt; APNS_SANDBOX, production -&gt; APNS). Fails
-        /// FAILED_PRECONDITION when the entitlement is absent (Push Notifications
-        /// capability not enabled). The App passes the result to
-        /// IPushService.UpsertTokenAsync as the provider type, mapped by name
-        /// (ProviderEnvironment.Apns -&gt; UpsertTokenRequestProviderType.Apns,
-        /// ProviderEnvironment.ApnsSandbox -&gt; UpsertTokenRequestProviderType.ApnsSandbox);
-        /// the numeric values of the two enums differ, so do not cast.
+        /// Reads the `aps-environment` entitlement and maps it to the provider
+        /// environment (development to `PROVIDER_ENVIRONMENT_APNS_SANDBOX`, production
+        /// to `PROVIDER_ENVIRONMENT_APNS`). Fails with
+        /// `HiveErrorCode.FailedPrecondition` when the entitlement is absent, that
+        /// is, when the Push Notifications capability is not enabled. The game passes the result to the Push capability's
+        /// `upsertToken` call as `providerType`, mapped by name
+        /// (`PROVIDER_ENVIRONMENT_APNS` to `APNS`, `PROVIDER_ENVIRONMENT_APNS_SANDBOX`
+        /// to `APNS_SANDBOX`); the numeric values of the two enums differ, so do not
+        /// cast.
         /// </summary>
         Task<ApnsServiceGetProviderEnvironmentResult> GetProviderEnvironmentAsync(
             APNSServiceGetProviderEnvironmentRequest request,
@@ -50,51 +58,53 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         /// <summary>
         /// Drains the single-use cold-start buffer. Returns the notification payload
-        /// the user tapped to launch the app, or an unset notification when there is
-        /// nothing to drain: a normal launch, a second call, an app that never
-        /// relayed the launch payload through NotifyColdStartNotification, or a query
-        /// that ran before that relay completed (relay first, then query). Unset is a
-        /// present message whose fields are all defaults — the reliable presence
-        /// check is the notification's raw payload JSON: a relayed payload always
-        /// carries it non-empty.
-        /// Stateless: the buffer is process-lifetime single-use.
+        /// the user tapped to launch the app. When there is nothing to drain the call
+        /// still succeeds and `notification` is unset (null): a normal launch, a second
+        /// call, an app that never relayed the launch payload through
+        /// `NotifyColdStartNotification`, or a query that ran before that relay
+        /// completed. The addon installs no
+        /// delegate, so the game relays first and queries after. The buffer is
+        /// single-use for the process lifetime.
         /// </summary>
         Task<ApnsServiceGetColdStartNotificationResult> GetColdStartNotificationAsync(
             APNSServiceGetColdStartNotificationRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Requests notification authorization via
-        /// UNUserNotificationCenter.requestAuthorization(options:). Returns the raw
-        /// granted flag; the OS shows its system prompt only on the first call and
-        /// returns the stored decision afterwards. A framework error is surfaced as
-        /// the Error envelope, not as granted = false — except the OS refusal itself:
-        /// iOS answers a refusal with granted = false, while macOS fails the call with
-        /// UNErrorCodeNotificationsNotAllowed once notifications are off for the app.
-        /// Both mean "not permitted", so the addon absorbs the difference and reports
-        /// granted = false on either platform; read GetNotificationSettings for the
-        /// raw status. The authorization set is OS-global, shared with the
-        /// LocalNotification Apple addon.
+        /// `UNUserNotificationCenter.requestAuthorization(options:)` wrapper. Returns
+        /// the raw `granted` flag; the OS shows its system prompt only on the first
+        /// call and returns the stored decision afterwards. A framework error is a
+        /// failure, not `granted` false, except the OS refusal itself: iOS answers a
+        /// refusal with `granted` false, while macOS fails the call with
+        /// `UNErrorCodeNotificationsNotAllowed` once notifications are off for the
+        /// app. Both mean "not permitted", so the addon absorbs the difference and
+        /// reports `granted` false on either platform. Handle a refusal on the
+        /// `granted` false path, not the failure path, and call
+        /// `GetNotificationSettings` for the raw status. The authorization set is
+        /// OS-global; on macOS it is shared with the LocalNotification Apple addon,
+        /// and granting through either applies to both.
         /// </summary>
         Task<ApnsServiceRequestAuthorizationResult> RequestAuthorizationAsync(
             APNSServiceRequestAuthorizationRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// UNUserNotificationCenter.setBadgeCount(_:) sets the app-icon badge directly;
-        /// count = 0 clears the badge. This is the app-icon badge as OS-global state,
-        /// distinct from a notification's own badge field — either push addon exposes
-        /// it, and a call through one affects the whole app.
+        /// `UNUserNotificationCenter.setBadgeCount(_:)` wrapper. Sets the app-icon
+        /// badge to `count`; 0 clears it. The app-icon badge is OS-global state,
+        /// shared on macOS with the LocalNotification Apple addon and distinct from a
+        /// notification's own `badge` field, so a call through either addon affects
+        /// the whole app. Tapping a notification does not clear the badge (Apple
+        /// behavior); the game clears it by passing 0.
         /// </summary>
         Task<ApnsServiceSetBadgeCountResult> SetBadgeCountAsync(
             APNSServiceSetBadgeCountRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Reads the current notification settings via getNotificationSettings,
-        /// exposing the raw UNAuthorizationStatus. The addon performs no "permanently
-        /// blocked" derivation — interpreting the status (e.g. routing the user to
-        /// Settings) is the App's responsibility.
+        /// `getNotificationSettings` wrapper. Reads the current notification settings
+        /// and exposes the raw `UNAuthorizationStatus`. The addon performs no
+        /// "permanently blocked" derivation; interpreting the status, for example
+        /// routing the user to Settings, is the game's responsibility.
         /// </summary>
         Task<ApnsServiceGetNotificationSettingsResult> GetNotificationSettingsAsync(
             APNSServiceGetNotificationSettingsRequest request,
@@ -102,8 +112,9 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         /// <summary>
         /// Game-driven: call from
-        /// application(_:didRegisterForRemoteNotificationsWithDeviceToken:). Resolves
-        /// a pending GetToken and raises the TokenRefreshed event.
+        /// `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` with the
+        /// raw token bytes. Resolves a pending `GetToken` and raises the
+        /// token-refreshed event.
         /// </summary>
         Task<ApnsServiceNotifyDidRegisterForRemoteNotificationsResult> NotifyDidRegisterForRemoteNotificationsAsync(
             APNSServiceNotifyDidRegisterForRemoteNotificationsRequest request,
@@ -111,8 +122,8 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         /// <summary>
         /// Game-driven: call from
-        /// application(_:didFailToRegisterForRemoteNotificationsWithError:). Fails a
-        /// pending GetToken with UNAVAILABLE.
+        /// `application(_:didFailToRegisterForRemoteNotificationsWithError:)`. Fails
+        /// a pending `GetToken` with `HiveErrorCode.Unavailable`.
         /// </summary>
         Task<ApnsServiceNotifyDidFailToRegisterResult> NotifyDidFailToRegisterAsync(
             APNSServiceNotifyDidFailToRegisterRequest request,
@@ -120,10 +131,10 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         /// <summary>
         /// Game-driven: call from
-        /// userNotificationCenter(_:willPresent:withCompletionHandler:). Raises
-        /// the NotificationPresented event. The Plugin returns no options; the App
-        /// passes its chosen foreground presentation options to the OS completion
-        /// handler inside its own willPresent delegate.
+        /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`. Raises the
+        /// notification-presented event. The addon returns no presentation options;
+        /// the game passes its chosen foreground presentation options to the OS
+        /// completion handler inside its own `willPresent` delegate.
         /// </summary>
         Task<ApnsServiceNotifyWillPresentNotificationResult> NotifyWillPresentNotificationAsync(
             APNSServiceNotifyWillPresentNotificationRequest request,
@@ -131,29 +142,37 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         /// <summary>
         /// Game-driven: call from
-        /// userNotificationCenter(_:didReceive:withCompletionHandler:). Raises
-        /// the NotificationOpened event for a notification the user acted on (tap or
-        /// custom action).
+        /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`. Raises the
+        /// notification-opened event for a notification the user acted on (tap or
+        /// custom action); the event carries the action identifier alongside the
+        /// notification.
         /// </summary>
         Task<ApnsServiceNotifyDidReceiveResponseResult> NotifyDidReceiveResponseAsync(
             APNSServiceNotifyDidReceiveResponseRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Game-driven: the App relays the raw payload of the notification that
-        /// launched the app from a terminated state, once at startup, before its first
-        /// GetColdStartNotification. Seeds the single-use cold-start buffer so that
-        /// first GetColdStartNotification returns it. The addon installs no app or
-        /// notification-center delegate, so the App captures the launch payload itself,
-        /// only when a notification launched the app (so a warm tap is never mistaken
-        /// for it): on iOS from launchOptions[.remoteNotification]; on macOS the
-        /// launching notification's presence is signalled under
-        /// NSApplicationLaunchUserNotificationKey but that response carries no payload,
-        /// so the App takes the payload from the launch tap's
-        /// userNotificationCenter(_:didReceive:withCompletionHandler:), delivered as
+        /// Game-driven: the game relays the raw payload of the notification that
+        /// launched the app from a terminated state, once at startup, before its
+        /// first `GetColdStartNotification`. Seeds the single-use cold-start buffer so
+        /// that first `GetColdStartNotification` returns it. The addon installs no
+        /// app or notification-center delegate and captures nothing on its own, so
+        /// the game captures the launch payload itself, only when a notification
+        /// launched the app (so a warm tap is never mistaken for it). On iOS an app
+        /// that uses scenes (its Info.plist declares `UIApplicationSceneManifest`)
+        /// gets no payload in its launch options: it reads
+        /// `connectionOptions.notificationResponse` in the process's first
+        /// `scene(_:willConnectTo:options:)` call, since a later scene connection can
+        /// carry a warm tap. An app without scenes reads
+        /// `launchOptions[.remoteNotification]`. On macOS the launching
+        /// notification's presence is signalled under
+        /// `NSApplicationLaunchUserNotificationKey` but that response carries no
+        /// payload, so the game takes the payload from the launch tap's
+        /// `userNotificationCenter(_:didReceive:withCompletionHandler:)`, delivered as
         /// launch finishes. On macOS the capture code must be compiled into the app; a
         /// bundle that loads after launch misses the launch notification. An empty
-        /// payload is a no-op — a normal launch must not seed an unset notification.
+        /// payload is a no-op, so a normal launch relays an empty string and seeds
+        /// nothing.
         /// </summary>
         Task<ApnsServiceNotifyColdStartNotificationResult> NotifyColdStartNotificationAsync(
             APNSServiceNotifyColdStartNotificationRequest request,

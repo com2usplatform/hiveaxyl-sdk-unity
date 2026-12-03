@@ -75,13 +75,13 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `AcknowledgePurchase`.
+    /// Request for `AcknowledgePurchaseAsync`.
     /// </summary>
     [Serializable]
     public partial class AcknowledgePurchaseRequest
     {
         /// <summary>
-        /// Purchase.getPurchaseToken(). Fail-fast on empty at the engine boundary.
+        /// `Purchase.getPurchaseToken()`. An empty value is API misuse.
         /// </summary>
         public string PurchaseToken { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -124,7 +124,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `AcknowledgePurchase`. Empty — acknowledgement carries
+    /// Success payload for `AcknowledgePurchaseAsync`. Empty — acknowledgement carries
     /// no data.
     /// </summary>
     [Serializable]
@@ -167,14 +167,14 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `Consume`.
+    /// Request for `ConsumeAsync`.
     /// </summary>
     [Serializable]
     public partial class ConsumeRequest
     {
         /// <summary>
-        /// `Purchase.getPurchaseToken()` of the consumable purchase to consume.
-        /// Sensitive.
+        /// `Purchase.getPurchaseToken()` of the consumable purchase to consume. An
+        /// empty value is API misuse. Sensitive.
         /// </summary>
         public string PurchaseToken { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -217,7 +217,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `Consume`. Empty — consumption carries no data.
+    /// Success payload for `ConsumeAsync`. Empty — consumption carries no data.
     /// </summary>
     [Serializable]
     public partial class ConsumeResponse
@@ -259,7 +259,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `EndConnection`. Takes no parameters.
+    /// Request for `EndConnectionAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class EndConnectionRequest
@@ -301,7 +301,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `EndConnection`. Empty — disconnection carries no data.
+    /// Success payload for `EndConnectionAsync`. Empty — disconnection carries no data.
     /// </summary>
     [Serializable]
     public partial class EndConnectionResponse
@@ -625,9 +625,12 @@ namespace Hive.Axyl.Payments.Addon.Google
         /// <summary>
         /// Offer token: SubscriptionOfferDetails.getOfferToken() (subscriptions) or
         /// OneTimePurchaseOfferDetails.getOfferToken() (multi-offer one-time
-        /// products). Empty for a simple one-time product with a single offer.
+        /// products). Set it only when the chosen offer has a token, and leave it
+        /// unset for a simple one-time product with a single offer;
+        /// `ProductDetailsParams.Builder.setOfferToken()` is then not called. An empty
+        /// string is passed through, and Play Billing rejects it.
         /// </summary>
-        public string OfferToken { get; set; } = string.Empty;
+        public string? OfferToken { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -635,7 +638,7 @@ namespace Hive.Axyl.Payments.Addon.Google
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
             w.WritePropertyName("offerToken");
-            w.WriteValue(OfferToken);
+            if (OfferToken == null) { w.WriteNull(); } else { w.WriteValue(OfferToken); }
             w.WriteEndObject();
         }
 
@@ -671,13 +674,14 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `LaunchBillingFlow`.
+    /// Request for `LaunchBillingFlowAsync`.
     /// </summary>
     [Serializable]
     public partial class LaunchBillingFlowRequest
     {
         /// <summary>
-        /// BillingFlowParams.ProductDetailsParams list. At least one entry required.
+        /// `BillingFlowParams.ProductDetailsParams` list. At least one entry
+        /// required; an empty list is API misuse.
         /// </summary>
         public IReadOnlyList<LaunchBillingFlowProductParams> Products { get; set; } = Array.Empty<LaunchBillingFlowProductParams>();
 
@@ -737,7 +741,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `LaunchBillingFlow`. Empty — a successful response means
+    /// Success payload for `LaunchBillingFlowAsync`. Empty — a successful response means
     /// the purchase UI was launched; the result arrives via the PurchasesUpdated
     /// event.
     /// </summary>
@@ -946,22 +950,22 @@ namespace Hive.Axyl.Payments.Addon.Google
     public partial class PreorderDetails
     {
         /// <summary>
-        /// getPreorderPresaleEndTimeMillis() — Unix epoch milliseconds.
+        /// getPreorderPresaleEndTimeMillis() — when the pre-order presale ends.
         /// </summary>
-        public long PreorderPresaleEndTimeUnixMillis { get; set; } = 0;
+        public System.DateTimeOffset PreorderPresaleEndTime { get; set; } = default;
 
         /// <summary>
-        /// getPreorderReleaseTimeMillis() — Unix epoch milliseconds.
+        /// getPreorderReleaseTimeMillis() — when the pre-ordered product is released.
         /// </summary>
-        public long PreorderReleaseTimeUnixMillis { get; set; } = 0;
+        public System.DateTimeOffset PreorderReleaseTime { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            w.WritePropertyName("preorderPresaleEndTimeUnixMillis");
-            w.WriteValue((long)PreorderPresaleEndTimeUnixMillis);
-            w.WritePropertyName("preorderReleaseTimeUnixMillis");
-            w.WriteValue((long)PreorderReleaseTimeUnixMillis);
+            w.WritePropertyName("preorderPresaleEndTime");
+            w.WriteValue(((System.DateTimeOffset)PreorderPresaleEndTime).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+            w.WritePropertyName("preorderReleaseTime");
+            w.WriteValue(((System.DateTimeOffset)PreorderReleaseTime).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
             w.WriteEndObject();
         }
 
@@ -979,8 +983,8 @@ namespace Hive.Axyl.Payments.Addon.Google
             var o = new PreorderDetails();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("preorderPresaleEndTimeUnixMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PreorderPresaleEndTimeUnixMillis = r.ReadInt64(); } }
-                else if (r.TokenEquals("preorderReleaseTimeUnixMillis")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PreorderReleaseTimeUnixMillis = r.ReadInt64(); } }
+                if (r.TokenEquals("preorderPresaleEndTime")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PreorderPresaleEndTime = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
+                else if (r.TokenEquals("preorderReleaseTime")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PreorderReleaseTime = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1087,14 +1091,14 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `QueryProductDetails`.
+    /// Request for `QueryProductDetailsAsync`.
     /// </summary>
     [Serializable]
     public partial class QueryProductDetailsRequest
     {
         /// <summary>
-        /// Product IDs registered in the Google Play Console. Must be non-empty — an
-        /// empty list is rejected with `ArgumentException` at the engine boundary.
+        /// Product IDs registered in the Google Play Console. Must be non-empty; an
+        /// empty list is API misuse.
         /// </summary>
         public IReadOnlyList<string> ProductIds { get; set; } = Array.Empty<string>();
 
@@ -1145,7 +1149,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `QueryProductDetails`.
+    /// Success payload for `QueryProductDetailsAsync`.
     /// </summary>
     [Serializable]
     public partial class QueryProductDetailsResponse
@@ -1203,7 +1207,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `QueryPurchases`.
+    /// Request for `QueryPurchasesAsync`.
     /// </summary>
     [Serializable]
     public partial class QueryPurchasesRequest
@@ -1252,7 +1256,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `QueryPurchases`.
+    /// Success payload for `QueryPurchasesAsync`.
     /// </summary>
     [Serializable]
     public partial class QueryPurchasesResponse
@@ -1313,9 +1317,10 @@ namespace Hive.Axyl.Payments.Addon.Google
         public string RentalPeriod { get; set; } = string.Empty;
 
         /// <summary>
-        /// getRentalExpirationPeriod() — ISO 8601 duration; empty when unset.
+        /// getRentalExpirationPeriod() — ISO 8601 duration; unset when Play Billing
+        /// returns null.
         /// </summary>
-        public string RentalExpirationPeriod { get; set; } = string.Empty;
+        public string? RentalExpirationPeriod { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -1323,7 +1328,7 @@ namespace Hive.Axyl.Payments.Addon.Google
             w.WritePropertyName("rentalPeriod");
             w.WriteValue(RentalPeriod);
             w.WritePropertyName("rentalExpirationPeriod");
-            w.WriteValue(RentalExpirationPeriod);
+            if (RentalExpirationPeriod == null) { w.WriteNull(); } else { w.WriteValue(RentalExpirationPeriod); }
             w.WriteEndObject();
         }
 
@@ -1359,7 +1364,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Request for `StartConnection`. Takes no parameters.
+    /// Request for `StartConnectionAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class StartConnectionRequest
@@ -1401,7 +1406,7 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// Success payload for `StartConnection`. Empty — a successful connection
+    /// Success payload for `StartConnectionAsync`. Empty — a successful connection
     /// carries no data.
     /// </summary>
     [Serializable]
@@ -1582,6 +1587,14 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
+    /// BillingClient is already connected; StartConnection is a no-op.
+    /// </summary>
+    public interface IAlreadyConnectedOutcome
+    {
+        string Code => "already_connected";
+    }
+
+    /// <summary>
     /// No purchase matches the supplied purchase token.
     /// </summary>
     public interface IPurchaseNotFoundOutcome
@@ -1590,10 +1603,19 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.startConnection()`. Builds the single process-lifetime
-    /// `BillingClient` with the purchases-updated listener and pending-purchase
-    /// support before connecting. The game calls this explicitly; the addon never
-    /// auto-connects.
+    /// The purchase has already been acknowledged.
+    /// </summary>
+    public interface IAlreadyAcknowledgedOutcome
+    {
+        string Code => "already_acknowledged";
+    }
+
+    /// <summary>
+    /// `BillingClient.startConnection()` wrapper. Builds the single
+    /// process-lifetime `BillingClient` with the purchases-updated listener and
+    /// pending-purchase support before connecting. The game calls this
+    /// explicitly; the addon never auto-connects. Calling it again while
+    /// connected returns `AlreadyConnected`.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceStartConnectionResult : AxylResultBase
     {
@@ -1620,7 +1642,7 @@ namespace Hive.Axyl.Payments.Addon.Google
         /// BillingClient is already connected; StartConnection is a no-op.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>already_connected</c>.</remarks>
-        public sealed class AlreadyConnected : GooglePlayBillingServiceStartConnectionResult
+        public sealed class AlreadyConnected : GooglePlayBillingServiceStartConnectionResult, IAlreadyConnectedOutcome
         {
             public AlreadyConnected(string? rawResponse = null)
                 : base(rawResponse)
@@ -1665,8 +1687,8 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.endConnection()`. Idempotent — calling while already
-    /// disconnected is not an error.
+    /// `BillingClient.endConnection()` wrapper. Idempotent — calling while
+    /// already disconnected is not an error.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceEndConnectionResult : AxylResultBase
     {
@@ -1726,9 +1748,10 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.queryProductDetailsAsync()`. Successfully fetched products
-    /// land in `ProductDetailsList` and failures in `UnfetchedProductList` —
-    /// a per-product failure does not fail the whole call (partial-failure model).
+    /// `BillingClient.queryProductDetailsAsync()` wrapper. Successfully fetched
+    /// products land in `product_details_list` and failures in
+    /// `unfetched_product_list` — a per-product failure does not fail the whole
+    /// call (partial-failure model).
     /// </summary>
     public abstract partial class GooglePlayBillingServiceQueryProductDetailsResult : AxylResultBase
     {
@@ -1788,9 +1811,10 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.launchBillingFlow()`. The foreground Activity is acquired
-    /// automatically. A successful response only guarantees the UI was launched;
-    /// the actual purchase result arrives via the PurchasesUpdated event.
+    /// `BillingClient.launchBillingFlow()` wrapper. The foreground Activity is
+    /// acquired automatically. A successful response only guarantees the UI was
+    /// launched; the actual purchase result arrives through the purchases-updated
+    /// event.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceLaunchBillingFlowResult : AxylResultBase
     {
@@ -1850,9 +1874,9 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.queryPurchasesAsync()`. Returns active and unfinished
-    /// (un-acknowledged / un-consumed) purchases — this is also the restore
-    /// surface, as Google Play has no separate restore flow.
+    /// `BillingClient.queryPurchasesAsync()` wrapper. Returns active and
+    /// unfinished (un-acknowledged / un-consumed) purchases — this is also the
+    /// restore surface, as Google Play has no separate restore flow.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceQueryPurchasesResult : AxylResultBase
     {
@@ -1912,9 +1936,9 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.acknowledgePurchase()`. For non-consumable and subscription
-    /// purchases. The addon does not auto-route acknowledge vs consume — the game
-    /// chooses by product type.
+    /// `BillingClient.acknowledgePurchase()` wrapper. For non-consumable and
+    /// subscription purchases. The addon does not auto-route acknowledge vs
+    /// consume — the game chooses by product type.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceAcknowledgePurchaseResult : AxylResultBase
     {
@@ -1953,7 +1977,7 @@ namespace Hive.Axyl.Payments.Addon.Google
         /// The purchase has already been acknowledged.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>already_acknowledged</c>.</remarks>
-        public sealed class AlreadyAcknowledged : GooglePlayBillingServiceAcknowledgePurchaseResult
+        public sealed class AlreadyAcknowledged : GooglePlayBillingServiceAcknowledgePurchaseResult, IAlreadyAcknowledgedOutcome
         {
             public AlreadyAcknowledged(string? rawResponse = null)
                 : base(rawResponse)
@@ -1998,8 +2022,8 @@ namespace Hive.Axyl.Payments.Addon.Google
     }
 
     /// <summary>
-    /// `BillingClient.consumeAsync()`. For consumable purchases; consuming also
-    /// acknowledges the purchase.
+    /// `BillingClient.consumeAsync()` wrapper. For consumable purchases;
+    /// consuming also acknowledges the purchase.
     /// </summary>
     public abstract partial class GooglePlayBillingServiceConsumeResult : AxylResultBase
     {

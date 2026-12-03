@@ -48,16 +48,97 @@ namespace Hive.Axyl.Push
         El = 29,
         Hu = 30,
         Tl = 31,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="LanguageCodeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="LanguageCode"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="LanguageCode"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="LanguageCode.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="LanguageCode"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct LanguageCodeValue : System.IEquatable<LanguageCodeValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public LanguageCodeValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = LanguageCodeWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="LanguageCode.Unrecognized"/> when it names none, or
+        /// <see cref="LanguageCode.Unspecified"/> when there is no value.</summary>
+        public LanguageCode Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="LanguageCode.Unspecified"/>,
+        /// <see cref="LanguageCode.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator LanguageCodeValue(LanguageCode kind)
+        {
+            var wire = LanguageCodeWire.ToWire(kind);
+            return wire == null ? default : new LanguageCodeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(LanguageCodeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(LanguageCode kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is LanguageCodeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(LanguageCodeValue left, LanguageCodeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(LanguageCodeValue left, LanguageCodeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(LanguageCodeValue left, LanguageCode right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(LanguageCodeValue left, LanguageCode right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(LanguageCode left, LanguageCodeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(LanguageCode left, LanguageCodeValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="LanguageCode"/> values to and
+    /// from their server strings.</summary>
     internal static class LanguageCodeWire
     {
-        public static string ToWire(LanguageCode value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(LanguageCode kind) => kind switch
         {
-            LanguageCode.Unspecified => "LANGUAGE_CODE_UNSPECIFIED",
             LanguageCode.Ko => "ko",
             LanguageCode.En => "en",
             LanguageCode.Ja => "ja",
@@ -89,12 +170,13 @@ namespace Hive.Axyl.Push
             LanguageCode.El => "el",
             LanguageCode.Hu => "hu",
             LanguageCode.Tl => "tl",
-            _ => "",
+            _ => null,
         };
 
-        public static LanguageCode FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="LanguageCode.Unrecognized"/>.</summary>
+        public static LanguageCode KindOf(string wire) => wire switch
         {
-            "LANGUAGE_CODE_UNSPECIFIED" => LanguageCode.Unspecified,
             "ko" => LanguageCode.Ko,
             "en" => LanguageCode.En,
             "ja" => LanguageCode.Ja,
@@ -126,7 +208,7 @@ namespace Hive.Axyl.Push
             "el" => LanguageCode.El,
             "hu" => LanguageCode.Hu,
             "tl" => LanguageCode.Tl,
-            _ => LanguageCode.Unspecified,
+            _ => LanguageCode.Unrecognized,
         };
     }
 
@@ -139,29 +221,111 @@ namespace Hive.Axyl.Push
         Fcm = 1,
         Apns = 2,
         ApnsSandbox = 3,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="UpsertTokenRequestProviderTypeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="UpsertTokenRequestProviderType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="UpsertTokenRequestProviderType"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="UpsertTokenRequestProviderType.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="UpsertTokenRequestProviderType"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct UpsertTokenRequestProviderTypeValue : System.IEquatable<UpsertTokenRequestProviderTypeValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public UpsertTokenRequestProviderTypeValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = UpsertTokenRequestProviderTypeWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="UpsertTokenRequestProviderType.Unrecognized"/> when it names none, or
+        /// <see cref="UpsertTokenRequestProviderType.Unspecified"/> when there is no value.</summary>
+        public UpsertTokenRequestProviderType Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="UpsertTokenRequestProviderType.Unspecified"/>,
+        /// <see cref="UpsertTokenRequestProviderType.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator UpsertTokenRequestProviderTypeValue(UpsertTokenRequestProviderType kind)
+        {
+            var wire = UpsertTokenRequestProviderTypeWire.ToWire(kind);
+            return wire == null ? default : new UpsertTokenRequestProviderTypeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(UpsertTokenRequestProviderTypeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(UpsertTokenRequestProviderType kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is UpsertTokenRequestProviderTypeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(UpsertTokenRequestProviderTypeValue left, UpsertTokenRequestProviderTypeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(UpsertTokenRequestProviderTypeValue left, UpsertTokenRequestProviderTypeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(UpsertTokenRequestProviderTypeValue left, UpsertTokenRequestProviderType right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(UpsertTokenRequestProviderTypeValue left, UpsertTokenRequestProviderType right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(UpsertTokenRequestProviderType left, UpsertTokenRequestProviderTypeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(UpsertTokenRequestProviderType left, UpsertTokenRequestProviderTypeValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="UpsertTokenRequestProviderType"/> values to and
+    /// from their server strings.</summary>
     internal static class UpsertTokenRequestProviderTypeWire
     {
-        public static string ToWire(UpsertTokenRequestProviderType value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(UpsertTokenRequestProviderType kind) => kind switch
         {
-            UpsertTokenRequestProviderType.Unspecified => "UPSERT_TOKEN_REQUEST_PROVIDER_TYPE_UNSPECIFIED",
             UpsertTokenRequestProviderType.Fcm => "FCM",
             UpsertTokenRequestProviderType.Apns => "APNS",
             UpsertTokenRequestProviderType.ApnsSandbox => "APNS_SANDBOX",
-            _ => "",
+            _ => null,
         };
 
-        public static UpsertTokenRequestProviderType FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="UpsertTokenRequestProviderType.Unrecognized"/>.</summary>
+        public static UpsertTokenRequestProviderType KindOf(string wire) => wire switch
         {
-            "UPSERT_TOKEN_REQUEST_PROVIDER_TYPE_UNSPECIFIED" => UpsertTokenRequestProviderType.Unspecified,
             "FCM" => UpsertTokenRequestProviderType.Fcm,
             "APNS" => UpsertTokenRequestProviderType.Apns,
             "APNS_SANDBOX" => UpsertTokenRequestProviderType.ApnsSandbox,
-            _ => UpsertTokenRequestProviderType.Unspecified,
+            _ => UpsertTokenRequestProviderType.Unrecognized,
         };
     }
 }

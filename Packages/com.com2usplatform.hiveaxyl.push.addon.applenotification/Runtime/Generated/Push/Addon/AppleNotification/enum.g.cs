@@ -14,7 +14,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     /// <summary>
     /// The trigger kind a pending request carries, flattened from the native
     /// UNNotificationTrigger subclass. Only the two scheduled kinds are produced by
-    /// this addon; PUSH covers a remote notification that happens to be pending, and
+    /// this addon; PUSH classifies a UNPushNotificationTrigger, and
     /// UNKNOWN covers any other trigger (e.g. location) so the summary never
     /// silently drops a request.
     /// </summary>
@@ -35,8 +35,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         /// </summary>
         Calendar = 2,
         /// <summary>
-        /// The pending request carries a `UNPushNotificationTrigger` — a remote
-        /// notification that happens to be pending. Not produced by this addon.
+        /// Classifies a pending request whose trigger is a `UNPushNotificationTrigger`.
+        /// Not produced by this addon.
         /// </summary>
         Push = 3,
         /// <summary>
@@ -80,7 +80,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         /// </summary>
         TimeSensitive = 3,
         /// <summary>
-        /// `.critical` — the notification bypasses the ringer switch and Do Not Disturb
+        /// `.critical` — the notification bypasses the mute switch and system Focus
         /// to play a sound. Requires Apple's Critical Alerts entitlement; the value is
         /// forwarded to the system as-is.
         /// </summary>
@@ -101,7 +101,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     public enum UNForegroundPresentationOption
     {
         /// <summary>
-        /// Unspecified presentation option. The proto3 default; carries no request and
+        /// Unspecified presentation option. The proto3 default; carries no option and
         /// is not sent by the App.
         /// </summary>
         Unspecified = 0,
@@ -130,8 +130,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     /// enum), forwarded raw to requestAuthorization(options:). Keeps the native UN
     /// prefix; named UNLocalAuthorizationOption rather than the bare
     /// UNAuthorizationOption because the APNs sibling addon already claims that bare
-    /// name (type names are unique across the SDK, as for UNContentInterruptionLevel
-    /// / UNForegroundPresentationOption above). The
+    /// name (type names are unique across the SDK, as for this addon's
+    /// UNContentInterruptionLevel and UNForegroundPresentationOption). The
     /// deprecated .announcement option (macOS 12) is omitted; the min OS macOS 15
     /// covers the rest.
     /// </summary>
@@ -160,7 +160,7 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         CarPlay = 4,
         /// <summary>
         /// `.criticalAlert` — request permission to play critical alerts that bypass
-        /// the ringer switch and Do Not Disturb. Requires a dedicated Apple
+        /// the mute switch and system Focus. Requires a dedicated Apple
         /// entitlement.
         /// </summary>
         CriticalAlert = 5,
@@ -223,7 +223,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
         CustomDismissAction = 1,
         /// <summary>
         /// `.allowInCarPlay` — allow notifications of this category to be displayed in
-        /// a CarPlay environment.
+        /// a CarPlay environment. macOS has no CarPlay, so the addon ignores the option
+        /// there and still registers the category.
         /// </summary>
         AllowInCarPlay = 2,
         /// <summary>

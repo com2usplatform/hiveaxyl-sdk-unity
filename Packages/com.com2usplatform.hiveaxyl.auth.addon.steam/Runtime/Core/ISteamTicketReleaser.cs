@@ -11,6 +11,6 @@ namespace Hive.Axyl.Auth.Addon.Steam
     internal interface ISteamTicketReleaser
     {
         /// <inheritdoc cref="ISteamPlugin.ReleaseTicket"/>
-        void ReleaseTicket(string ticketHex);
+        void ReleaseTicket(ReleaseTicketRequest request);
     }
 }

@@ -18,67 +18,72 @@ namespace Hive.Axyl.Payments.Addon.Google
     /// Google Play Billing surface for Android, wrapping the Google Play Billing
     /// Library 9 `BillingClient`. Exposes product queries, the purchase flow,
     /// purchase queries, and acknowledge/consume as raw operations — no purchase
-    /// orchestration or receipt persistence. Android only.
+    /// orchestration or receipt persistence. The addon is stateless and never
+    /// writes purchase tokens, signatures, original JSON, or obfuscated account
+    /// identifiers to logs.
     /// </summary>
-    public partial interface IGooglePlayBillingServiceBridge
+    internal partial interface IGooglePlayBillingServiceBridge
     {
         /// <summary>
-        /// `BillingClient.startConnection()`. Builds the single process-lifetime
-        /// `BillingClient` with the purchases-updated listener and pending-purchase
-        /// support before connecting. The game calls this explicitly; the addon never
-        /// auto-connects.
+        /// `BillingClient.startConnection()` wrapper. Builds the single
+        /// process-lifetime `BillingClient` with the purchases-updated listener and
+        /// pending-purchase support before connecting. The game calls this
+        /// explicitly; the addon never auto-connects. Calling it again while
+        /// connected returns `AlreadyConnected`.
         /// </summary>
         Task<GooglePlayBillingServiceStartConnectionResult> StartConnectionAsync(
             StartConnectionRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.endConnection()`. Idempotent — calling while already
-        /// disconnected is not an error.
+        /// `BillingClient.endConnection()` wrapper. Idempotent — calling while
+        /// already disconnected is not an error.
         /// </summary>
         Task<GooglePlayBillingServiceEndConnectionResult> EndConnectionAsync(
             EndConnectionRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.queryProductDetailsAsync()`. Successfully fetched products
-        /// land in `ProductDetailsList` and failures in `UnfetchedProductList` —
-        /// a per-product failure does not fail the whole call (partial-failure model).
+        /// `BillingClient.queryProductDetailsAsync()` wrapper. Successfully fetched
+        /// products land in `product_details_list` and failures in
+        /// `unfetched_product_list` — a per-product failure does not fail the whole
+        /// call (partial-failure model).
         /// </summary>
         Task<GooglePlayBillingServiceQueryProductDetailsResult> QueryProductDetailsAsync(
             QueryProductDetailsRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.launchBillingFlow()`. The foreground Activity is acquired
-        /// automatically. A successful response only guarantees the UI was launched;
-        /// the actual purchase result arrives via the PurchasesUpdated event.
+        /// `BillingClient.launchBillingFlow()` wrapper. The foreground Activity is
+        /// acquired automatically. A successful response only guarantees the UI was
+        /// launched; the actual purchase result arrives through the purchases-updated
+        /// event.
         /// </summary>
         Task<GooglePlayBillingServiceLaunchBillingFlowResult> LaunchBillingFlowAsync(
             LaunchBillingFlowRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.queryPurchasesAsync()`. Returns active and unfinished
-        /// (un-acknowledged / un-consumed) purchases — this is also the restore
-        /// surface, as Google Play has no separate restore flow.
+        /// `BillingClient.queryPurchasesAsync()` wrapper. Returns active and
+        /// unfinished (un-acknowledged / un-consumed) purchases — this is also the
+        /// restore surface, as Google Play has no separate restore flow.
         /// </summary>
         Task<GooglePlayBillingServiceQueryPurchasesResult> QueryPurchasesAsync(
             QueryPurchasesRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.acknowledgePurchase()`. For non-consumable and subscription
-        /// purchases. The addon does not auto-route acknowledge vs consume — the game
-        /// chooses by product type.
+        /// `BillingClient.acknowledgePurchase()` wrapper. For non-consumable and
+        /// subscription purchases. The addon does not auto-route acknowledge vs
+        /// consume — the game chooses by product type.
         /// </summary>
         Task<GooglePlayBillingServiceAcknowledgePurchaseResult> AcknowledgePurchaseAsync(
             AcknowledgePurchaseRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// `BillingClient.consumeAsync()`. For consumable purchases; consuming also
-        /// acknowledges the purchase.
+        /// `BillingClient.consumeAsync()` wrapper. For consumable purchases;
+        /// consuming also acknowledges the purchase.
         /// </summary>
         Task<GooglePlayBillingServiceConsumeResult> ConsumeAsync(
             ConsumeRequest request,

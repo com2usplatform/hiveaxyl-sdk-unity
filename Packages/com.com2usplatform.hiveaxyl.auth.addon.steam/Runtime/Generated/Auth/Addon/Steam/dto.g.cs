@@ -25,9 +25,10 @@ namespace Hive.Axyl.Auth.Addon.Steam
     {
         /// <summary>
         /// Steamworks identity string passed verbatim to
-        /// `ISteamUser::GetAuthTicketForWebApi(const char* pchIdentity)`. Server must
-        /// pass the same identity to `ISteamUserAuth/AuthenticateUserTicket`. Empty
-        /// string uses the default identity.
+        /// `ISteamUser::GetAuthTicketForWebApi(const char* pchIdentity)`. It must be
+        /// the same identity the Hive Axyl authentication server uses to verify the
+        /// ticket with `ISteamUserAuth/AuthenticateUserTicket`. Empty string uses the
+        /// default identity.
         /// </summary>
         public string Identity { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -122,6 +123,14 @@ namespace Hive.Axyl.Auth.Addon.Steam
     }
 
     /// <summary>
+    /// Steam client is not logged in (`SteamUser()-&gt;BLoggedOn() == false`). App must prompt user to sign in to Steam.
+    /// </summary>
+    public interface INotAuthenticatedOutcome
+    {
+        string Code => "not_authenticated";
+    }
+
+    /// <summary>
     /// `ISteamUser::GetAuthTicketForWebApi(identity)` wrapper. Acquires an
     /// `HAuthTicket`, waits for the `GetTicketForWebApiResponse_t` callback,
     /// hex-encodes the ticket, and returns it. Returns `NotAuthenticated` when
@@ -152,7 +161,7 @@ namespace Hive.Axyl.Auth.Addon.Steam
         /// Steam client is not logged in (`SteamUser()-&gt;BLoggedOn() == false`). App must prompt user to sign in to Steam.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>not_authenticated</c>.</remarks>
-        public sealed class NotAuthenticated : SteamServiceGetAuthTicketForWebApiResult
+        public sealed class NotAuthenticated : SteamServiceGetAuthTicketForWebApiResult, INotAuthenticatedOutcome
         {
             public NotAuthenticated(string? rawResponse = null)
                 : base(rawResponse)

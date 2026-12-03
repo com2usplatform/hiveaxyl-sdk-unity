@@ -17,31 +17,46 @@ namespace Hive.Axyl.Push.Addon.FCM
     /// <summary>
     /// Firebase Cloud Messaging device-token surface for Android, wrapping
     /// `FirebaseMessaging`. Provides the current registration token, token
-    /// deletion, and the payload of the notification that cold-started the app.
-    /// Android only.
+    /// deletion, and the payload of the notification tapped to open or resume the
+    /// app.
+    /// The addon keeps no state and never registers the token with the server,
+    /// stores it, or requests the notification permission; the game runs those
+    /// flows itself.
     /// </summary>
-    public partial interface IFcmServiceBridge
+    internal partial interface IFcmServiceBridge
     {
         /// <summary>
-        /// FirebaseMessaging.getToken(). Returns the current FCM registration token.
+        /// `FirebaseMessaging.getToken()` wrapper. Returns the current FCM
+        /// registration token. Each call asks Firebase again; the addon caches
+        /// nothing. Fails with `HiveErrorCode.Unavailable` when Google Play services
+        /// is missing or out of date on the device. The token does not need the notification
+        /// permission, which only decides whether notifications are displayed.
         /// </summary>
         Task<FcmServiceGetTokenResult> GetTokenAsync(
             GetTokenRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// FirebaseMessaging.deleteToken(). Discards the local registration token
-        /// (forces re-issue on next getToken / onNewToken). FCM SDK behavior.
+        /// `FirebaseMessaging.deleteToken()` wrapper. Discards the local registration
+        /// token. Firebase issues a new token on the next `GetToken` call or through
+        /// the token-refreshed event.
         /// </summary>
         Task<FcmServiceDeleteTokenResult> DeleteTokenAsync(
             DeleteTokenRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Drains the single-use cold-start buffer and returns the payload of the
-        /// notification the player tapped to launch or resume the app. Returns an
-        /// empty message on a normal launch or on a second call — the buffer is
-        /// single-use for the process lifetime.
+        /// Returns the payload of the notification tapped to launch or resume the
+        /// app. Call after initialization to read the launch intent once. For taps
+        /// delivered to an existing Activity, the host forwards `onNewIntent` to
+        /// `com.com2usplatform.hiveaxyl.core.AxylAndroidActivity.notifyNewIntent`;
+        /// the addon does not observe that callback. Call again after the app
+        /// resumes and the intent has been forwarded. Only the most recently
+        /// forwarded intent is kept, and each forwarded intent is consumed once.
+        /// Consuming a forwarded intent also retires the launch intent, preventing
+        /// duplicate delivery. `message` is unset when the consumed intent is not
+        /// an FCM notification tap or there is no new tap to return. This method
+        /// does not raise the notification-received event.
         /// </summary>
         Task<FcmServiceGetColdStartMessageResult> GetColdStartMessageAsync(
             GetColdStartMessageRequest request,

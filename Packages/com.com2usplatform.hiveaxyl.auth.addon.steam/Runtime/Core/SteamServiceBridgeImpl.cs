@@ -254,17 +254,23 @@ namespace Hive.Axyl.Auth.Addon.Steam
 #endif
 
         /// <inheritdoc/>
-        public void ReleaseTicket(string ticketHex)
+        public void ReleaseTicket(ReleaseTicketRequest request)
         {
-            if (ticketHex == null)
+            if (request == null)
             {
-                throw new ArgumentNullException(nameof(ticketHex));
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            if (request.TicketHex == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(request), "request.TicketHex must not be null.");
             }
 
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX
             // Cancel only the exact handle that produced this hex. Unknown or already-released
             // tickets — including every call after Dispose has drained the map — are a no-op.
-            if (m_issued.TryRemove(ticketHex, out var handle))
+            if (m_issued.TryRemove(request.TicketHex, out var handle))
             {
                 SafeCancelAuthTicket(handle);
             }

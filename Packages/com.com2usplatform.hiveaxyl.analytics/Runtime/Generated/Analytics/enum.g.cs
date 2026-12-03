@@ -18,25 +18,107 @@ namespace Hive.Axyl.Analytics
     {
         Unspecified = 0,
         Hive = 1,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="ClientLogEventIdentifierProviderValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="ClientLogEventIdentifierProvider"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="ClientLogEventIdentifierProvider"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="ClientLogEventIdentifierProvider.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="ClientLogEventIdentifierProvider"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct ClientLogEventIdentifierProviderValue : System.IEquatable<ClientLogEventIdentifierProviderValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public ClientLogEventIdentifierProviderValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = ClientLogEventIdentifierProviderWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="ClientLogEventIdentifierProvider.Unrecognized"/> when it names none, or
+        /// <see cref="ClientLogEventIdentifierProvider.Unspecified"/> when there is no value.</summary>
+        public ClientLogEventIdentifierProvider Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="ClientLogEventIdentifierProvider.Unspecified"/>,
+        /// <see cref="ClientLogEventIdentifierProvider.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator ClientLogEventIdentifierProviderValue(ClientLogEventIdentifierProvider kind)
+        {
+            var wire = ClientLogEventIdentifierProviderWire.ToWire(kind);
+            return wire == null ? default : new ClientLogEventIdentifierProviderValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(ClientLogEventIdentifierProviderValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(ClientLogEventIdentifierProvider kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is ClientLogEventIdentifierProviderValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(ClientLogEventIdentifierProviderValue left, ClientLogEventIdentifierProviderValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(ClientLogEventIdentifierProviderValue left, ClientLogEventIdentifierProviderValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(ClientLogEventIdentifierProviderValue left, ClientLogEventIdentifierProvider right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(ClientLogEventIdentifierProviderValue left, ClientLogEventIdentifierProvider right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(ClientLogEventIdentifierProvider left, ClientLogEventIdentifierProviderValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(ClientLogEventIdentifierProvider left, ClientLogEventIdentifierProviderValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="ClientLogEventIdentifierProvider"/> values to and
+    /// from their server strings.</summary>
     internal static class ClientLogEventIdentifierProviderWire
     {
-        public static string ToWire(ClientLogEventIdentifierProvider value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(ClientLogEventIdentifierProvider kind) => kind switch
         {
-            ClientLogEventIdentifierProvider.Unspecified => "CLIENT_LOG_EVENT_IDENTIFIER_PROVIDER_UNSPECIFIED",
             ClientLogEventIdentifierProvider.Hive => "hive",
-            _ => "",
+            _ => null,
         };
 
-        public static ClientLogEventIdentifierProvider FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="ClientLogEventIdentifierProvider.Unrecognized"/>.</summary>
+        public static ClientLogEventIdentifierProvider KindOf(string wire) => wire switch
         {
-            "CLIENT_LOG_EVENT_IDENTIFIER_PROVIDER_UNSPECIFIED" => ClientLogEventIdentifierProvider.Unspecified,
             "hive" => ClientLogEventIdentifierProvider.Hive,
-            _ => ClientLogEventIdentifierProvider.Unspecified,
+            _ => ClientLogEventIdentifierProvider.Unrecognized,
         };
     }
 }

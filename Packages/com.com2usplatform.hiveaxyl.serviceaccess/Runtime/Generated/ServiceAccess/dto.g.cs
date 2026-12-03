@@ -22,13 +22,13 @@ namespace Hive.Axyl.ServiceAccess
     {
         /// <summary>
         /// Current client version. Must be non-empty and contain no whitespace.
+        ///
+        /// Server API constraints: regular expression `^\S+$` (`pattern: ^\S+$`).
         /// </summary>
         public string ClientVersion { get; set; } = string.Empty;
 
         /// <summary>
-        /// Player ID used to check for an applicable allowlist entry. Any int64 value is accepted and a
-        /// value that matches no entry simply has no effect; an empty value is treated as omitted.
-        /// A non-numeric or out-of-range value is rejected with 400 `invalid_parameter`.
+        /// Player ID used to check for an applicable allowlist entry. A value that matches no entry simply has no effect; an empty value is treated as omitted.
         /// </summary>
         public long? PlayerId { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -75,26 +75,58 @@ namespace Hive.Axyl.ServiceAccess
     [Serializable]
     public partial class CheckClientUpdateResponseData
     {
+        /// <summary>
+        /// Policy ID. Null when no update policy applies.
+        /// </summary>
         public long? Id { get; set; } = null;
 
+        /// <summary>
+        /// Whether an active update policy applies to the client.
+        /// </summary>
         public bool UpdateRequired { get; set; } = false;
 
+        /// <summary>
+        /// Whether the applicable update is mandatory.
+        /// </summary>
         public bool ForceUpdate { get; set; } = false;
 
+        /// <summary>
+        /// Policy start time. Null when no update policy applies or the policy has no start time.
+        /// </summary>
         public System.DateTimeOffset? StartAt { get; set; } = null;
 
+        /// <summary>
+        /// Policy end time. Null when no update policy applies or the policy has no end time, as is typical for an alwaysOn policy.
+        /// </summary>
         public System.DateTimeOffset? EndAt { get; set; } = null;
 
         public bool AlwaysOn { get; set; } = false;
 
+        /// <summary>
+        /// Notice title in the request language the SDK sends, falling back to the policy default
+        /// language and then to an empty string.
+        /// </summary>
         public string Title { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Notice body, in the same language as `title`.
+        /// </summary>
         public string Content { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Redirect URL. Empty string when not configured.
+        /// </summary>
         public string RedirectUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Time zone of startAt / endAt. Null when no update policy applies.
+        /// </summary>
         public TimeZoneInfoNullable? Timezone { get; set; } = null;
 
+        /// <summary>
+        /// Version targets of the applied policy, limited to entries whose appId equals the app ID the SDK
+        /// sends. Empty when no policy applies.
+        /// </summary>
         public IReadOnlyList<ClientUpdateVersion> Versions { get; set; } = Array.Empty<ClientUpdateVersion>();
 
         public ResponseMeta? Meta { get; set; } = null;
@@ -190,14 +222,15 @@ namespace Hive.Axyl.ServiceAccess
     {
         /// <summary>
         /// Trace ID emitted by axyl-boot-starter-observability on every response, encoded as 32 hexadecimal characters. Contains the same trace ID as the `trace-id` field in `traceparent`, so the client can read it without parsing the W3C header.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string? XTraceId { get; set; } = null;
         /// <summary>
         /// Reads the declared response headers from <paramref name="headers"/> — the
         /// case-insensitive header map of the HTTP response. A required header that is
-        /// absent, any header whose value cannot be parsed into its declared type, and
-        /// any enum header carrying a value that is not a declared member all throw;
-        /// the calling capability surfaces that as a typed failure.
+        /// absent and any header whose value cannot be parsed into its declared type
+        /// throw; the calling capability surfaces that as a typed failure.
         /// </summary>
         public static CheckClientUpdateResponseHeaders FromHeaders(System.Collections.Generic.IReadOnlyDictionary<string, string> headers)
         {
@@ -221,13 +254,13 @@ namespace Hive.Axyl.ServiceAccess
     {
         /// <summary>
         /// Country to check (ISO 3166-1 alpha-2), matched case-insensitively.
+        ///
+        /// Server API constraints: regular expression `^[A-Za-z]{2}$` (`pattern: ^[A-Za-z]{2}$`).
         /// </summary>
         public string CountryCode { get; set; } = string.Empty;
 
         /// <summary>
-        /// Player ID used to check for an applicable allowlist entry. Any int64 value is accepted and a
-        /// value that matches no entry simply has no effect; an empty value is treated as omitted.
-        /// A non-numeric or out-of-range value is rejected with 400 `invalid_parameter`.
+        /// Player ID used to check for an applicable allowlist entry. A value that matches no entry simply has no effect; an empty value is treated as omitted.
         /// </summary>
         public long? PlayerId { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -274,24 +307,53 @@ namespace Hive.Axyl.ServiceAccess
     [Serializable]
     public partial class CheckCountryBlockResponseData
     {
+        /// <summary>
+        /// Block policy ID. Null when the country is not blocked.
+        /// </summary>
         public long? Id { get; set; } = null;
 
+        /// <summary>
+        /// Whether the country is blocked.
+        /// </summary>
         public bool Blocked { get; set; } = false;
 
+        /// <summary>
+        /// Block start time. Null when the country is not blocked or the policy has no start time.
+        /// </summary>
         public System.DateTimeOffset? StartAt { get; set; } = null;
 
+        /// <summary>
+        /// Block end time. Null when the country is not blocked, or the policy is open-ended as an alwaysOn policy typically is.
+        /// </summary>
         public System.DateTimeOffset? EndAt { get; set; } = null;
 
         public bool AlwaysOn { get; set; } = false;
 
+        /// <summary>
+        /// Notice title in the request language the SDK sends, falling back to the policy default
+        /// language and then to an empty string.
+        /// </summary>
         public string Title { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Notice body, in the same language as `title`.
+        /// </summary>
         public string Content { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Redirect URL. Empty string when not configured.
+        /// </summary>
         public string RedirectUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Time zone of startAt / endAt. Null when the country is not blocked.
+        /// </summary>
         public TimeZoneInfoNullable? Timezone { get; set; } = null;
 
+        /// <summary>
+        /// Country targets of the matched policy, limited to entries whose appId equals the app ID the SDK
+        /// sends. Empty when the country is not blocked.
+        /// </summary>
         public IReadOnlyList<CountryBlockCountry> Countries { get; set; } = Array.Empty<CountryBlockCountry>();
 
         public ResponseMeta? Meta { get; set; } = null;
@@ -384,14 +446,15 @@ namespace Hive.Axyl.ServiceAccess
     {
         /// <summary>
         /// Trace ID emitted by axyl-boot-starter-observability on every response, encoded as 32 hexadecimal characters. Contains the same trace ID as the `trace-id` field in `traceparent`, so the client can read it without parsing the W3C header.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string? XTraceId { get; set; } = null;
         /// <summary>
         /// Reads the declared response headers from <paramref name="headers"/> — the
         /// case-insensitive header map of the HTTP response. A required header that is
-        /// absent, any header whose value cannot be parsed into its declared type, and
-        /// any enum header carrying a value that is not a declared member all throw;
-        /// the calling capability surfaces that as a typed failure.
+        /// absent and any header whose value cannot be parsed into its declared type
+        /// throw; the calling capability surfaces that as a typed failure.
         /// </summary>
         public static CheckCountryBlockResponseHeaders FromHeaders(System.Collections.Generic.IReadOnlyDictionary<string, string> headers)
         {
@@ -515,14 +578,12 @@ namespace Hive.Axyl.ServiceAccess
         public string? ServerCode { get; set; } = null;
 
         /// <summary>
-        /// Client version used for exact matching with `X-App-Id`. Compared as an exact string, with no normalization or range evaluation. Policies without version targets pass this filter; omitting this parameter excludes policies with version targets.
+        /// Client version matched exactly against the version targets of the app ID the SDK sends. Compared as an exact string, with no normalization or range evaluation. Policies without version targets pass this filter; omitting this parameter excludes policies with version targets.
         /// </summary>
         public string? ClientVersion { get; set; } = null;
 
         /// <summary>
-        /// Player ID used to check for an applicable allowlist entry. Any int64 value is accepted and a
-        /// value that matches no entry simply has no effect; an empty value is treated as omitted.
-        /// A non-numeric or out-of-range value is rejected with 400 `invalid_parameter`.
+        /// Player ID used to check for an applicable allowlist entry. A value that matches no entry simply has no effect; an empty value is treated as omitted.
         /// </summary>
         public long? PlayerId { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -624,14 +685,15 @@ namespace Hive.Axyl.ServiceAccess
     {
         /// <summary>
         /// Trace ID emitted by axyl-boot-starter-observability on every response, encoded as 32 hexadecimal characters. Contains the same trace ID as the `trace-id` field in `traceparent`, so the client can read it without parsing the W3C header.
+        ///
+        /// Server API constraints: regular expression `^[0-9a-f]{32}$` (`pattern: ^[0-9a-f]{32}$`).
         /// </summary>
         public string? XTraceId { get; set; } = null;
         /// <summary>
         /// Reads the declared response headers from <paramref name="headers"/> — the
         /// case-insensitive header map of the HTTP response. A required header that is
-        /// absent, any header whose value cannot be parsed into its declared type, and
-        /// any enum header carrying a value that is not a declared member all throw;
-        /// the calling capability surfaces that as a typed failure.
+        /// absent and any header whose value cannot be parsed into its declared type
+        /// throw; the calling capability surfaces that as a typed failure.
         /// </summary>
         public static GetActiveMaintenancesResponseHeaders FromHeaders(System.Collections.Generic.IReadOnlyDictionary<string, string> headers)
         {
@@ -672,7 +734,7 @@ namespace Hive.Axyl.ServiceAccess
         public bool AlwaysOn { get; set; } = false;
 
         /// <summary>
-        /// Notice title in the language negotiated from `Accept-Language`, falling back to the policy default
+        /// Notice title in the request language the SDK sends, falling back to the policy default
         /// language and then to an empty string.
         /// </summary>
         public string Title { get; set; } = string.Empty;
@@ -695,8 +757,8 @@ namespace Hive.Axyl.ServiceAccess
         public IReadOnlyList<string> Servers { get; set; } = Array.Empty<string>();
 
         /// <summary>
-        /// Version targets of this maintenance, limited to entries whose appId equals the requesting
-        /// `X-App-Id`. Empty when the policy has no version targets.
+        /// Version targets of this maintenance, limited to entries whose appId equals the app ID the SDK
+        /// sends. Empty when the policy has no version targets.
         /// </summary>
         public IReadOnlyList<MaintenanceVersion> Versions { get; set; } = Array.Empty<MaintenanceVersion>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -871,9 +933,9 @@ namespace Hive.Axyl.ServiceAccess
     }
 
     /// <summary>
-    /// Time zone used to express `startAt` and `endAt`. Resolved from `X-Hive-Country-Code`, falling back to
-    /// a MaxMind GeoIP City lookup on the client IP, then to UTC. The GeoIP step runs only where the GeoIP
-    /// database is enabled, so elsewhere an unresolved country code falls straight through to UTC. Each
+    /// Time zone used to express `startAt` and `endAt`. Resolved from the country the gateway resolves for the
+    /// request, falling back to a MaxMind GeoIP City lookup on the client IP, then to UTC. The GeoIP step runs only
+    /// where the GeoIP database is enabled, so elsewhere an unresolved country falls straight through to UTC. Each
     /// timestamp uses the UTC offset applicable at that timestamp, so their offsets may differ across a
     /// daylight saving time transition. When UTC is used as a fallback, `isInEuropeanUnion` is false,
     /// `name` is null, and `names` is an empty object.
@@ -910,7 +972,7 @@ namespace Hive.Axyl.ServiceAccess
         public bool IsInEuropeanUnion { get; set; } = false;
 
         /// <summary>
-        /// Country name selected using the first language candidate from `Accept-Language`. Tries the full
+        /// Country name selected using the first language candidate of the request language the SDK sends. Tries the full
         /// language tag, its primary language subtag, `en`, then any available name. Null when no country
         /// name is available, including when UTC is used as a fallback.
         /// </summary>
@@ -918,7 +980,7 @@ namespace Hive.Axyl.ServiceAccess
 
         /// <summary>
         /// Country names keyed by language tag. The default language set is de, en, es, fr, ja, pt-BR, ru,
-        /// zh-CN, ko, vi, and fil; only available names are included. The `X-Hive-Country-Code` lookup uses
+        /// zh-CN, ko, vi, and fil; only available names are included. A country the gateway resolved uses
         /// JDK display names. The GeoIP lookup uses MaxMind names, supplemented with JDK display names for
         /// configured additional languages. An empty object when UTC is used as a fallback.
         /// </summary>
@@ -981,12 +1043,12 @@ namespace Hive.Axyl.ServiceAccess
     }
 
     /// <summary>
-    /// Time zone used to express `startAt` and `endAt`; null when no policy applies. Resolved from
-    /// `X-Hive-Country-Code`, falling back to a MaxMind GeoIP City lookup on the client IP, then to UTC.
-    /// The GeoIP step runs only where the GeoIP database is enabled, so elsewhere an unresolved country code
-    /// falls straight through to UTC. Each timestamp uses the UTC offset applicable at that timestamp, so
-    /// their offsets may differ across a daylight saving time transition. When UTC is used as a fallback,
-    /// `isInEuropeanUnion` is false, `name` is null, and `names` is an empty object.
+    /// Time zone used to express `startAt` and `endAt`; null when no policy applies. Resolved from the country the gateway resolves for the
+    /// request, falling back to a MaxMind GeoIP City lookup on the client IP, then to UTC. The GeoIP step runs only
+    /// where the GeoIP database is enabled, so elsewhere an unresolved country falls straight through to UTC. Each
+    /// timestamp uses the UTC offset applicable at that timestamp, so their offsets may differ across a
+    /// daylight saving time transition. When UTC is used as a fallback, `isInEuropeanUnion` is false,
+    /// `name` is null, and `names` is an empty object.
     /// </summary>
     [Serializable]
     public partial class TimeZoneInfoNullable
@@ -1020,7 +1082,7 @@ namespace Hive.Axyl.ServiceAccess
         public bool IsInEuropeanUnion { get; set; } = false;
 
         /// <summary>
-        /// Country name selected using the first language candidate from `Accept-Language`. Tries the full
+        /// Country name selected using the first language candidate of the request language the SDK sends. Tries the full
         /// language tag, its primary language subtag, `en`, then any available name. Null when no country
         /// name is available, including when UTC is used as a fallback.
         /// </summary>
@@ -1028,7 +1090,7 @@ namespace Hive.Axyl.ServiceAccess
 
         /// <summary>
         /// Country names keyed by language tag. The default language set is de, en, es, fr, ja, pt-BR, ru,
-        /// zh-CN, ko, vi, and fil; only available names are included. The `X-Hive-Country-Code` lookup uses
+        /// zh-CN, ko, vi, and fil; only available names are included. A country the gateway resolved uses
         /// JDK display names. The GeoIP lookup uses MaxMind names, supplemented with JDK display names for
         /// configured additional languages. An empty object when UTC is used as a fallback.
         /// </summary>

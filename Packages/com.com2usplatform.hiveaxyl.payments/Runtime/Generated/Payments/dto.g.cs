@@ -17,144 +17,17 @@ using Hive.Axyl.Core.Serialization;
 
 namespace Hive.Axyl.Payments
 {
-    /// <summary>
-    /// Granted item details
-    /// </summary>
-    [Serializable]
-    public partial class ItemResultAsset
-    {
-        /// <summary>
-        /// Unique in-game item ID
-        /// </summary>
-        public string? AssetId { get; set; } = null;
-
-        /// <summary>
-        /// In-game item name
-        /// </summary>
-        public string? AssetName { get; set; } = null;
-
-        /// <summary>
-        /// Granted quantity (1 or more)
-        /// </summary>
-        public int? Quantity { get; set; } = null;
-        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
-        public void WriteTo(IJsonWriter w)
-        {
-            w.WriteStartObject();
-            if (AssetId != null) { w.WritePropertyName("assetId"); w.WriteValue(AssetId); }
-            if (AssetName != null) { w.WritePropertyName("assetName"); w.WriteValue(AssetName); }
-            if (Quantity != null) { w.WritePropertyName("quantity"); w.WriteValue((long)Quantity.Value); }
-            w.WriteEndObject();
-        }
-
-        /// <summary>Serializes this instance to a JSON string.</summary>
-        public string ToJson()
-        {
-            var w = new JsonWriter();
-            WriteTo(w);
-            return w.ToJsonString();
-        }
-
-        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
-        public static ItemResultAsset FromJson(IJsonReader r)
-        {
-            var o = new ItemResultAsset();
-            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
-            {
-                if (r.TokenEquals("assetId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AssetId = r.ReadString(); } }
-                else if (r.TokenEquals("assetName")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AssetName = r.ReadString(); } }
-                else if (r.TokenEquals("quantity")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Quantity = (int)r.ReadInt64(); } }
-                else { r.Read(); r.Skip(); }
-            }
-            return o;
-        }
-
-        /// <summary>Parses an instance from a complete JSON string.</summary>
-        public static ItemResultAsset FromJsonString(string json)
-        {
-            var r = new JsonReader(json);
-            r.Read();
-            return FromJson(r);
-        }
-
-    }
-
-    /// <summary>
-    /// Request DTO for storing the grant result of consumable items
-    /// </summary>
-    [Serializable]
-    public partial class ItemResultBody
-    {
-        /// <summary>
-        /// List of items actually granted. The server skips entries with no content at all (`{}`) — omit this field when there is nothing to send.
-        /// </summary>
-        public IReadOnlyList<ItemResultAsset>? Assets { get; set; } = null;
-
-        /// <summary>
-        /// Axyl payment transaction ID (market distinguished by prefix)
-        /// </summary>
-        public string AxylTransactionId { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Free-form per-game JSON data
-        /// </summary>
-        public string? ProjectPayloadInfo { get; set; } = null;
-
-        /// <summary>
-        /// 1: Success (Confirm), 2: Cancellation (no clawback), 3: Cancellation (clawback). Any other value is rejected as INVALID_STATUS.
-        /// </summary>
-        public int Status { get; set; } = 0;
-        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
-        public void WriteTo(IJsonWriter w)
-        {
-            w.WriteStartObject();
-            if (Assets != null) { w.WritePropertyName("assets"); w.WriteStartArray(); foreach (var __e in Assets) { __e.WriteTo(w); } w.WriteEndArray(); }
-            w.WritePropertyName("axylTransactionId");
-            w.WriteValue(AxylTransactionId);
-            if (ProjectPayloadInfo != null) { w.WritePropertyName("projectPayloadInfo"); w.WriteRaw(ProjectPayloadInfo); }
-            w.WritePropertyName("status");
-            w.WriteValue((long)Status);
-            w.WriteEndObject();
-        }
-
-        /// <summary>Serializes this instance to a JSON string.</summary>
-        public string ToJson()
-        {
-            var w = new JsonWriter();
-            WriteTo(w);
-            return w.ToJsonString();
-        }
-
-        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
-        public static ItemResultBody FromJson(IJsonReader r)
-        {
-            var o = new ItemResultBody();
-            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
-            {
-                if (r.TokenEquals("assets")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<ItemResultAsset>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(ItemResultAsset.FromJson(r)); } } o.Assets = __l; } }
-                else if (r.TokenEquals("axylTransactionId")) { r.Read(); o.AxylTransactionId = r.ReadString(); }
-                else if (r.TokenEquals("projectPayloadInfo")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProjectPayloadInfo = r.ReadRaw(); } }
-                else if (r.TokenEquals("status")) { r.Read(); o.Status = (int)r.ReadInt64(); }
-                else { r.Read(); r.Skip(); }
-            }
-            return o;
-        }
-
-        /// <summary>Parses an instance from a complete JSON string.</summary>
-        public static ItemResultBody FromJsonString(string json)
-        {
-            var r = new JsonReader(json);
-            r.Read();
-            return FromJson(r);
-        }
-
-    }
-
     [Serializable]
     public partial class OrderPayUrlResponseData
     {
+        /// <summary>
+        /// Creation date
+        /// </summary>
         public System.DateTimeOffset? CreatedAt { get; set; } = null;
 
+        /// <summary>
+        /// Payment page URL
+        /// </summary>
         public string? PayUrl { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -229,6 +102,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (ISO 3166-1 two letters, required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
@@ -260,20 +135,32 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (ISO 639-1 two letters). Used for multilingual display of payment method names.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
-        public OrderRequestOs Os { get; set; } = default;
+        /// <summary>
+        /// Client OS
+        /// </summary>
+        public OrderRequestOsValue Os { get; set; } = default;
 
         /// <summary>
         /// In-app product PID registered on the market (required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
-        public OrderRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// PG only
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Purchase quantity (required, 1-999)
+        ///
+        /// Server API constraints: at least 1, at most 999 (`minimum: 1`, `maximum: 999`).
         /// </summary>
         public int Quantity { get; set; } = 0;
 
@@ -294,12 +181,10 @@ namespace Hive.Axyl.Payments
             if (IapPayload != null) { w.WritePropertyName("iapPayload"); w.WriteValue(IapPayload); }
             w.WritePropertyName("language");
             w.WriteValue(Language);
-            w.WritePropertyName("os");
-            w.WriteValue(OrderRequestOsWire.ToWire(Os));
+            if (Os.Value != null) { w.WritePropertyName("os"); w.WriteValue(Os.Value); }
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(OrderRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("quantity");
             w.WriteValue((long)Quantity);
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
@@ -327,9 +212,9 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("gameServerPriceVerifyKey")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.GameServerPriceVerifyKey = r.ReadString(); } }
                 else if (r.TokenEquals("iapPayload")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.IapPayload = r.ReadString(); } }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
-                else if (r.TokenEquals("os")) { r.Read(); o.Os = OrderRequestOsWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("os")) { r.Read(); o.Os = new OrderRequestOsValue(r.ReadString()); }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = OrderRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("quantity")) { r.Read(); o.Quantity = (int)r.ReadInt64(); }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
@@ -345,6 +230,19 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (Os.Value == null) return "os";
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -395,11 +293,15 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (ISO 3166-1 two letters, required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Payment currency (ISO 4217 three-letter, required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
@@ -411,6 +313,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (ISO 639-1 two-letter, required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -421,10 +325,19 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// In-app product ID registered in the market (required)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
-        public PrePurchaseProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market / payment method identifier (required).
+        /// - APPLE  : Apple App Store (iOS)
+        /// - GOOGLE : Google Play Store (Android)
+        /// - STEAM  : Steam (PC)
+        /// - PG     : Web payment PG provider (PortOne / MyCard / Xsolla)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Request date (UTC)
@@ -451,8 +364,7 @@ namespace Hive.Axyl.Payments
             w.WriteRaw(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDecimal((decimal)Price));
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(PrePurchaseProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (RequestDate != null) { w.WritePropertyName("requestDate"); w.WriteValue(((System.DateTimeOffset)RequestDate).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WriteEndObject();
@@ -479,7 +391,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("price")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Price = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PrePurchaseProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("requestDate")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestDate = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
@@ -495,6 +407,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -510,30 +434,43 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
         /// <summary>
         /// Product type (subscription : subscription, consumable : consumable)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductType { get; set; } = string.Empty;
 
         /// <summary>
         /// Product list
+        ///
+        /// Server API constraints: at least 1 item (`minItems: 1`).
         /// </summary>
         public IReadOnlyList<ProductAppleProducts> Products { get; set; } = Array.Empty<ProductAppleProducts>();
 
-        public ProductAppleProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (APPLE)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -549,8 +486,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(ProductType);
             w.WritePropertyName("products");
             w.WriteStartArray(); foreach (var __e in Products) { __e.WriteTo(w); } w.WriteEndArray();
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProductAppleProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -574,7 +510,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productType")) { r.Read(); o.ProductType = r.ReadString(); }
                 else if (r.TokenEquals("products")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<ProductAppleProducts>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(ProductAppleProducts.FromJson(r)); } } o.Products = __l; } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProductAppleProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -588,6 +524,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -612,7 +560,9 @@ namespace Hive.Axyl.Payments
         public string? DisplayPrice { get; set; } = null;
 
         /// <summary>
-        /// The PID and matching key; required — an empty value responds 400.
+        /// The PID and matching key; required — an empty value is rejected.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Id { get; set; } = string.Empty;
 
@@ -627,7 +577,7 @@ namespace Hive.Axyl.Payments
         public string? PriceLocale { get; set; } = null;
 
         /// <summary>
-        /// The product type (numeric code). 0: unspecified / 1: consumable / 2: non-consumable / 3: auto-renewable subscription / 4: non-renewing subscription. A string ("Consumable", etc.) is also accepted. A value not in the list is treated as 0 (unspecified) rather than a 400. Separate from the top-level productType (the catalog filter).
+        /// The product type (numeric code). 0: unspecified / 1: consumable / 2: non-consumable / 3: auto-renewable subscription / 4: non-renewing subscription. A string ("Consumable", etc.) is also accepted. A value not in the list is treated as 0 (unspecified) rather than rejected. Separate from the top-level productType (the catalog filter).
         /// </summary>
         public int? ProductType { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -703,12 +653,14 @@ namespace Hive.Axyl.Payments
         public IReadOnlyList<ProductGoogleOfferDetails>? OneTimePurchaseOfferDetailsList { get; set; } = null;
 
         /// <summary>
-        /// The PID and matching key. An empty value responds 400.
+        /// The PID and matching key. An empty value is rejected.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Product type as a numeric code. 1 = consumable, 2 = subscription. A value outside that list is treated as 0 (unspecified) rather than answered 400. It is separate from the top-level `productType`, which is the catalog filter.
+        /// Product type as a numeric code. 1 = consumable, 2 = subscription. A value outside that list is treated as 0 (unspecified) rather than rejected. It is separate from the top-level `productType`, which is the catalog filter.
         /// </summary>
         public int? ProductType { get; set; } = null;
 
@@ -785,30 +737,43 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
         /// <summary>
         /// Product type (subscription : subscription, consumable : consumable)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductType { get; set; } = string.Empty;
 
         /// <summary>
         /// Product list
+        ///
+        /// Server API constraints: at least 1 item (`minItems: 1`).
         /// </summary>
         public IReadOnlyList<ProductDetails> Products { get; set; } = Array.Empty<ProductDetails>();
 
-        public ProductGoogleProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (GOOGLE)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -824,8 +789,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(ProductType);
             w.WritePropertyName("products");
             w.WriteStartArray(); foreach (var __e in Products) { __e.WriteTo(w); } w.WriteEndArray();
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProductGoogleProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -849,7 +813,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productType")) { r.Read(); o.ProductType = r.ReadString(); }
                 else if (r.TokenEquals("products")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<ProductDetails>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(ProductDetails.FromJson(r)); } } o.Products = __l; } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProductGoogleProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -863,6 +827,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -1218,16 +1194,22 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -1236,7 +1218,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public string? ProductType { get; set; } = null;
 
-        public ProductPgProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (PG)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Game server ID (optional — not used for product lookup)
@@ -1254,8 +1239,7 @@ namespace Hive.Axyl.Payments
             w.WritePropertyName("language");
             w.WriteValue(Language);
             if (ProductType != null) { w.WritePropertyName("productType"); w.WriteValue(ProductType); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProductPgProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WriteEndObject();
         }
@@ -1279,7 +1263,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("currency")) { r.Read(); o.Currency = r.ReadString(); }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProductType = r.ReadString(); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProductPgProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
             }
@@ -1294,6 +1278,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -1413,17 +1409,35 @@ namespace Hive.Axyl.Payments
     [Serializable]
     public partial class ProductResponseData
     {
+        /// <summary>
+        /// App version
+        /// </summary>
         public string? AppVersion { get; set; } = null;
 
+        /// <summary>
+        /// Country code (two-letter ISO 3166-1)
+        /// </summary>
         public string? Country { get; set; } = null;
 
+        /// <summary>
+        /// Currency code (three-letter ISO 4217)
+        /// </summary>
         public string? Currency { get; set; } = null;
 
+        /// <summary>
+        /// Language code (two-letter ISO 639-1)
+        /// </summary>
         public string Language { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Product list
+        /// </summary>
         public IReadOnlyList<ProductProducts>? Products { get; set; } = null;
 
-        public ProductProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         public string? Meta { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1439,8 +1453,7 @@ namespace Hive.Axyl.Payments
             w.WritePropertyName("language");
             w.WriteValue(Language);
             if (Products != null) { w.WritePropertyName("products"); w.WriteStartArray(); foreach (var __e in Products) { __e.WriteTo(w); } w.WriteEndArray(); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProductProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
             w.WritePropertyName("meta");
             if (Meta == null) { w.WriteNull(); } else { w.WriteRaw(Meta); }
@@ -1473,7 +1486,7 @@ namespace Hive.Axyl.Payments
                             else if (r.TokenEquals("currency")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Currency = r.ReadString(); } }
                             else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                             else if (r.TokenEquals("products")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<ProductProducts>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(ProductProducts.FromJson(r)); } } o.Products = __l; } }
-                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProductProviderIdWire.FromWire(r.ReadString()); }
+                            else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                             else { r.Read(); r.Skip(); }
                         }
                     }
@@ -1508,6 +1521,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -1516,7 +1531,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public string? ProductType { get; set; } = null;
 
-        public ProductSteamProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (STEAM)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Game server ID (optional — not used for product lookup)
@@ -1525,6 +1543,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Steam 64-bit SteamID. This ID is used to call Steam GetUserInfo to determine the currency/country.
+        ///
+        /// Server API constraints: at least 1 (`minimum: 1`).
         /// </summary>
         public long StorePlayerId { get; set; } = 0;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1535,8 +1555,7 @@ namespace Hive.Axyl.Payments
             w.WritePropertyName("language");
             w.WriteValue(Language);
             if (ProductType != null) { w.WritePropertyName("productType"); w.WriteValue(ProductType); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(ProductSteamProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WritePropertyName("storePlayerId");
             w.WriteValue((long)StorePlayerId);
@@ -1560,7 +1579,7 @@ namespace Hive.Axyl.Payments
                 if (r.TokenEquals("appVersion")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AppVersion = r.ReadString(); } }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProductType = r.ReadString(); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = ProductSteamProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else if (r.TokenEquals("storePlayerId")) { r.Read(); o.StorePlayerId = r.ReadInt64(); }
                 else { r.Read(); r.Skip(); }
@@ -1576,6 +1595,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     /// <summary>
@@ -1589,7 +1620,7 @@ namespace Hive.Axyl.Payments
         ///
         /// - Apple  : the StoreKit 2 transaction JWS (`jwsRepresentation`) verbatim. Three parts, `header.payload.signature`.
         /// - Google : the `purchaseToken` string. The request's `productId` is **also required**.
-        /// - Steam  : return the value **received in the `/purchase/init` or `/purchase/restore` response** unchanged.
+        /// - Steam  : return the value **received in the <see cref="IPaymentsService.InitiatePurchaseAsync"/> or <see cref="IPaymentsService.RestorePurchasesAsync"/> response** unchanged.
         /// - PG     : same as Steam — return the **value the server issued** unchanged.
         ///
         /// &gt; Apple and Google carry *the value the market gave*; Steam and PG carry *the value the server gave*. The source is reversed.
@@ -1603,18 +1634,22 @@ namespace Hive.Axyl.Payments
         ///
         /// &gt; Google still accepts the older form (a serialized `Purchase` object, `{"purchase_data","signature"}`).
         /// &gt; In that case `OriginalJson` must be **exactly what Play returned** — re-serializing it fails signature verification.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string AxylReceipt { get; set; } = string.Empty;
 
-        public PurchaseFinalizeRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("axylReceipt");
             w.WriteValue(AxylReceipt);
-            w.WritePropertyName("providerId");
-            w.WriteValue(PurchaseFinalizeRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -1633,7 +1668,7 @@ namespace Hive.Axyl.Payments
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("axylReceipt")) { r.Read(); o.AxylReceipt = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PurchaseFinalizeRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1647,13 +1682,31 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class PurchaseFinalizeResponseData
     {
+        /// <summary>
+        /// Steam OrderId returned when calling Steam FinalizeTransaction. null for PG, which uses storeTransactionId instead.
+        /// </summary>
         public string? OrderId { get; set; } = null;
 
+        /// <summary>
+        /// PG Store Transaction ID returned when finalizing a PG payment. null for Steam, which uses orderId instead.
+        /// </summary>
         public string? StoreTransactionId { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -1729,11 +1782,15 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
@@ -1744,15 +1801,22 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
         /// <summary>
         /// Product information
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
-        public PurchaseInitRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Server ID
@@ -1761,6 +1825,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// The market user id (a Steam 64-bit SteamID).
+        ///
+        /// Server API constraints: at least 1 (`minimum: 1`).
         /// </summary>
         public long StorePlayerId { get; set; } = 0;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1777,8 +1843,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(Language);
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(PurchaseInitRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WritePropertyName("storePlayerId");
             w.WriteValue((long)StorePlayerId);
@@ -1805,7 +1870,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("iapPayload")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.IapPayload = r.ReadString(); } }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PurchaseInitRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else if (r.TokenEquals("storePlayerId")) { r.Read(); o.StorePlayerId = r.ReadInt64(); }
                 else { r.Read(); r.Skip(); }
@@ -1821,17 +1886,43 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class PurchaseInitResponseData
     {
+        /// <summary>
+        /// AES-sealed receipt. A server-issued value binding orderId, amount, currency, product, and appId, used for tamper verification. Keep it and pass it back as axylReceipt to /purchase/verify. (Restore flow uses the axylReceipt from the <see cref="IPaymentsService.RestorePurchasesAsync"/> response, same format.)
+        /// </summary>
         public string? AxylReceipt { get; set; } = null;
 
+        /// <summary>
+        /// Axyl internal order number. Used to pin the order via the optional orderId field of <see cref="IPaymentsService.RecordStorePurchaseAsync"/> and /purchase/verify
+        /// (when omitted, the order is looked up by storeTransactionId or axylReceipt).
+        /// <see cref="IPaymentsService.FinalizePurchaseAsync"/> has no orderId field — it decrypts axylReceipt to recover the order number.
+        /// </summary>
         public string OrderId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// In-app product ID registered with the store
+        /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Steam transaction ID (the Steam Web API transid). Used to display the Steam payment window.
+        /// </summary>
         public string StoreTransactionId { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -1911,7 +2002,7 @@ namespace Hive.Axyl.Payments
         ///
         /// - Apple  : the StoreKit 2 transaction JWS (`jwsRepresentation`) verbatim. Three parts, `header.payload.signature`.
         /// - Google : the `purchaseToken` string. The request's `productId` is **also required**.
-        /// - Steam  : return the value **received in the `/purchase/init` or `/purchase/restore` response** unchanged.
+        /// - Steam  : return the value **received in the <see cref="IPaymentsService.InitiatePurchaseAsync"/> or <see cref="IPaymentsService.RestorePurchasesAsync"/> response** unchanged.
         /// - PG     : same as Steam — return the **value the server issued** unchanged.
         ///
         /// &gt; Apple and Google carry *the value the market gave*; Steam and PG carry *the value the server gave*. The source is reversed.
@@ -1925,6 +2016,8 @@ namespace Hive.Axyl.Payments
         ///
         /// &gt; Google still accepts the older form (a serialized `Purchase` object, `{"purchase_data","signature"}`).
         /// &gt; In that case `OriginalJson` must be **exactly what Play returned** — re-serializing it fails signature verification.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string AxylReceipt { get; set; } = string.Empty;
 
@@ -1940,7 +2033,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public string? ProductId { get; set; } = null;
 
-        public PurchasePostRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Store-side order number (store transaction ID). APPLE only, and required for APPLE because it is the StoreKit 2 re-verification key.
@@ -1954,8 +2050,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(AxylReceipt);
             if (FinalizationMsg != null) { w.WritePropertyName("finalizationMsg"); w.WriteValue(FinalizationMsg); }
             if (ProductId != null) { w.WritePropertyName("productId"); w.WriteValue(ProductId); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(PurchasePostRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (StoreTransactionId != null) { w.WritePropertyName("storeTransactionId"); w.WriteValue(StoreTransactionId); }
             w.WriteEndObject();
         }
@@ -1977,7 +2072,7 @@ namespace Hive.Axyl.Payments
                 if (r.TokenEquals("axylReceipt")) { r.Read(); o.AxylReceipt = r.ReadString(); }
                 else if (r.TokenEquals("finalizationMsg")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.FinalizationMsg = r.ReadString(); } }
                 else if (r.TokenEquals("productId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProductId = r.ReadString(); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PurchasePostRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("storeTransactionId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.StoreTransactionId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
             }
@@ -1992,6 +2087,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
@@ -2103,7 +2210,7 @@ namespace Hive.Axyl.Payments
         ///
         /// - Apple  : the StoreKit 2 transaction JWS (`jwsRepresentation`) verbatim. Three parts, `header.payload.signature`.
         /// - Google : the `purchaseToken` string. The request's `productId` is **also required**.
-        /// - Steam  : return the value **received in the `/purchase/init` or `/purchase/restore` response** unchanged.
+        /// - Steam  : return the value **received in the <see cref="IPaymentsService.InitiatePurchaseAsync"/> or <see cref="IPaymentsService.RestorePurchasesAsync"/> response** unchanged.
         /// - PG     : same as Steam — return the **value the server issued** unchanged.
         ///
         /// &gt; Apple and Google carry *the value the market gave*; Steam and PG carry *the value the server gave*. The source is reversed.
@@ -2117,11 +2224,15 @@ namespace Hive.Axyl.Payments
         ///
         /// &gt; Google still accepts the older form (a serialized `Purchase` object, `{"purchase_data","signature"}`).
         /// &gt; In that case `OriginalJson` must be **exactly what Play returned** — re-serializing it fails signature verification.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string AxylReceipt { get; set; } = string.Empty;
 
         /// <summary>
         /// Country code (ISO 3166-1 two letters)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
@@ -2138,6 +2249,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (ISO 639-1 two letters)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -2147,12 +2260,14 @@ namespace Hive.Axyl.Payments
         public string? OrderId { get; set; } = null;
 
         /// <summary>
-        /// Payment amount (in local currency, optional). It may carry decimals depending on the currency (KRW/JPY = 0 places, USD/EUR = 2 places, and so on). e.g. KRW 1200, USD 4.99. **It is not what gets recorded** - all four markets store the server's value (the market verification result, or the server's order info). Send it and the server compares it, and a difference may be rejected (Apple, Steam and PG reject by default; Google is in measurement mode). Omit it and the comparison is skipped.
+        /// Payment amount (in local currency, optional). It may carry decimals depending on the currency (KRW/JPY = 0 places, USD/EUR = 2 places, and so on). e.g. KRW 1200, USD 4.99. **It is not what gets recorded** - all four markets store the server's value (the market verification result, or the server's order info). If sent, Apple and Google compare it with the server value and **only log a mismatch without rejecting** (Google defaults to measurement mode). Steam and PG do not compare at this step. Blocking on the amount is the job of `/purchase/verify`. Omit it and the comparison is skipped.
         /// </summary>
         public decimal? Price { get; set; } = null;
 
         /// <summary>
         /// In-app product ID registered with the store (required). Ignored for Steam/PG, which use DB order info.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
@@ -2161,7 +2276,14 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public string? ProjectInfo { get; set; } = null;
 
-        public PurchaseRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market / payment method identifier (required).
+        /// - APPLE  : Apple App Store (iOS)
+        /// - GOOGLE : Google Play Store (Android)
+        /// - STEAM  : Steam (PC)
+        /// - PG     : Web payment PG provider (PortOne / MyCard / Xsolla)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Purchase quantity
@@ -2175,6 +2297,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Request type (optional, 1: new purchase / 2: purchase restore)
+        ///
+        /// Server API constraints: at least 1, at most 2 (`minimum: 1`, `maximum: 2`).
         /// </summary>
         public int? RequestType { get; set; } = null;
 
@@ -2205,8 +2329,7 @@ namespace Hive.Axyl.Payments
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
             if (ProjectInfo != null) { w.WritePropertyName("projectInfo"); w.WriteValue(ProjectInfo); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(PurchaseRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (Quantity != null) { w.WritePropertyName("quantity"); w.WriteValue((long)Quantity.Value); }
             if (RequestDate != null) { w.WritePropertyName("requestDate"); w.WriteValue(((System.DateTimeOffset)RequestDate).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (RequestType != null) { w.WritePropertyName("requestType"); w.WriteValue((long)RequestType.Value); }
@@ -2239,7 +2362,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("price")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Price = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
                 else if (r.TokenEquals("projectInfo")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProjectInfo = r.ReadString(); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PurchaseRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("quantity")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Quantity = (int)r.ReadInt64(); } }
                 else if (r.TokenEquals("requestDate")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestDate = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("requestType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestType = (int)r.ReadInt64(); } }
@@ -2258,6 +2381,18 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
@@ -2331,15 +2466,22 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
-        public PurchaseRestoreRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Game server ID (optional). When sent, only that server's orders are returned; when omitted, all orders are returned.
@@ -2354,8 +2496,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(Country);
             w.WritePropertyName("language");
             w.WriteValue(Language);
-            w.WritePropertyName("providerId");
-            w.WriteValue(PurchaseRestoreRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WriteEndObject();
         }
@@ -2377,7 +2518,7 @@ namespace Hive.Axyl.Payments
                 if (r.TokenEquals("appVersion")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AppVersion = r.ReadString(); } }
                 else if (r.TokenEquals("country")) { r.Read(); o.Country = r.ReadString(); }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = PurchaseRestoreRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
             }
@@ -2392,11 +2533,26 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class PurchaseRestoreResponseData
     {
+        /// <summary>
+        /// List of restorable purchases
+        /// </summary>
         public IReadOnlyList<RestorePurchase>? Restores { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -2507,7 +2663,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public string? ProductId { get; set; } = null;
 
-        public RestorePurchaseProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Payment method identifier
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Purchase time (Unix epoch milliseconds). For PG, it is replaced by startedDateTime/paidDateTime and unused (null).
@@ -2552,8 +2711,7 @@ namespace Hive.Axyl.Payments
             if (PaidDateTimeMs == null) { w.WriteNull(); } else { w.WriteValue((long)PaidDateTimeMs.Value); }
             if (Price != null) { w.WritePropertyName("price"); w.WriteRaw(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDecimal((decimal)Price)); }
             if (ProductId != null) { w.WritePropertyName("productId"); w.WriteValue(ProductId); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(RestorePurchaseProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WritePropertyName("purchaseDateTime");
             if (PurchaseDateTime == null) { w.WriteNull(); } else { w.WriteValue((long)PurchaseDateTime.Value); }
             if (Quantity != null) { w.WritePropertyName("quantity"); w.WriteValue((long)Quantity.Value); }
@@ -2588,7 +2746,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("paidDateTimeMs")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PaidDateTimeMs = r.ReadInt64(); } }
                 else if (r.TokenEquals("price")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Price = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
                 else if (r.TokenEquals("productId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ProductId = r.ReadString(); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = RestorePurchaseProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("purchaseDateTime")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.PurchaseDateTime = r.ReadInt64(); } }
                 else if (r.TokenEquals("quantity")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Quantity = (int)r.ReadInt64(); } }
                 else if (r.TokenEquals("startedDateTime")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.StartedDateTime = r.ReadString(); } }
@@ -2630,7 +2788,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public IReadOnlyList<string>? Products { get; set; } = null;
 
-        public StoreProductProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -2638,8 +2799,7 @@ namespace Hive.Axyl.Payments
             if (AppId != null) { w.WritePropertyName("appId"); w.WriteValue(AppId); }
             if (ProductSubscriptions != null) { w.WritePropertyName("productSubscriptions"); w.WriteStartArray(); foreach (var __e in ProductSubscriptions) { w.WriteValue(__e); } w.WriteEndArray(); }
             if (Products != null) { w.WritePropertyName("products"); w.WriteStartArray(); foreach (var __e in Products) { w.WriteValue(__e); } w.WriteEndArray(); }
-            w.WritePropertyName("providerId");
-            w.WriteValue(StoreProductProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -2660,7 +2820,7 @@ namespace Hive.Axyl.Payments
                 if (r.TokenEquals("appId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AppId = r.ReadString(); } }
                 else if (r.TokenEquals("productSubscriptions")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<string>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(r.ReadString()); } } o.ProductSubscriptions = __l; } }
                 else if (r.TokenEquals("products")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<string>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(r.ReadString()); } } o.Products = __l; } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = StoreProductProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -2689,15 +2849,22 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
-        public StoreRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -2707,8 +2874,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(Country);
             w.WritePropertyName("language");
             w.WriteValue(Language);
-            w.WritePropertyName("providerId");
-            w.WriteValue(StoreRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             w.WriteEndObject();
         }
 
@@ -2729,7 +2895,7 @@ namespace Hive.Axyl.Payments
                 if (r.TokenEquals("appVersion")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AppVersion = r.ReadString(); } }
                 else if (r.TokenEquals("country")) { r.Read(); o.Country = r.ReadString(); }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = StoreRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -2743,11 +2909,26 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class StoreResponseData
     {
+        /// <summary>
+        /// Store list
+        /// </summary>
         public IReadOnlyList<StoreProduct> Stores { get; set; } = Array.Empty<StoreProduct>();
 
         public string? Meta { get; set; } = null;
@@ -2858,11 +3039,15 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
@@ -2873,6 +3058,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -2883,10 +3070,15 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Product ID
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
-        public SubscriptionPrePurchaseRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Request time (ms)
@@ -2914,8 +3106,7 @@ namespace Hive.Axyl.Payments
             w.WriteRaw(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDecimal((decimal)Price));
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(SubscriptionPrePurchaseRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (RequestTimeMs != null) { w.WritePropertyName("requestTimeMs"); w.WriteValue((long)RequestTimeMs.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             w.WriteEndObject();
@@ -2943,7 +3134,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("price")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Price = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = SubscriptionPrePurchaseRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("requestTimeMs")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestTimeMs = r.ReadInt64(); } }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
@@ -2959,13 +3150,31 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class SubscriptionPrePurchaseResponseData
     {
+        /// <summary>
+        /// Pre-purchase record ID (UUIDv7). Used to track the stored record.
+        /// </summary>
         public string HiveAxylPrePurchaseId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Subscription product ID the pre-purchase was recorded for.
+        /// </summary>
         public string HiveAxylProductId { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -3045,7 +3254,7 @@ namespace Hive.Axyl.Payments
         ///
         /// - Apple  : the StoreKit 2 transaction JWS (`jwsRepresentation`) verbatim. Three parts, `header.payload.signature`.
         /// - Google : the `purchaseToken` string. The request's `productId` is **also required**.
-        /// - Steam  : return the value **received in the `/purchase/init` or `/purchase/restore` response** unchanged.
+        /// - Steam  : return the value **received in the <see cref="IPaymentsService.InitiatePurchaseAsync"/> or <see cref="IPaymentsService.RestorePurchasesAsync"/> response** unchanged.
         /// - PG     : same as Steam — return the **value the server issued** unchanged.
         ///
         /// &gt; Apple and Google carry *the value the market gave*; Steam and PG carry *the value the server gave*. The source is reversed.
@@ -3059,30 +3268,43 @@ namespace Hive.Axyl.Payments
         ///
         /// &gt; Google still accepts the older form (a serialized `Purchase` object, `{"purchase_data","signature"}`).
         /// &gt; In that case `OriginalJson` must be **exactly what Play returned** — re-serializing it fails signature verification.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string AxylReceipt { get; set; } = string.Empty;
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
         /// <summary>
         /// Subscription product ID
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string ProductId { get; set; } = string.Empty;
 
-        public SubscriptionPurchasePostRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information (1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM)
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Request time (ms)
@@ -3091,6 +3313,8 @@ namespace Hive.Axyl.Payments
 
         /// <summary>
         /// Request type (optional, 1: new purchase / 2: purchase restore)
+        ///
+        /// Server API constraints: at least 1, at most 2 (`minimum: 1`, `maximum: 2`).
         /// </summary>
         public int? RequestType { get; set; } = null;
 
@@ -3113,8 +3337,7 @@ namespace Hive.Axyl.Payments
             w.WriteValue(Language);
             w.WritePropertyName("productId");
             w.WriteValue(ProductId);
-            w.WritePropertyName("providerId");
-            w.WriteValue(SubscriptionPurchasePostRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (RequestTimeMs != null) { w.WritePropertyName("requestTimeMs"); w.WriteValue((long)RequestTimeMs.Value); }
             if (RequestType != null) { w.WritePropertyName("requestType"); w.WriteValue((long)RequestType.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
@@ -3141,7 +3364,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("currency")) { r.Read(); o.Currency = r.ReadString(); }
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("productId")) { r.Read(); o.ProductId = r.ReadString(); }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = SubscriptionPurchasePostRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("requestTimeMs")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestTimeMs = r.ReadInt64(); } }
                 else if (r.TokenEquals("requestType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestType = (int)r.ReadInt64(); } }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
@@ -3158,15 +3381,36 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class SubscriptionPurchasePostResponseData
     {
+        /// <summary>
+        /// The confirmed subscription product ID. When there was nothing to confirm, the request value is returned as-is.
+        /// </summary>
         public string HiveAxylProductId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The lookup key of the subscription record.
+        /// </summary>
         public string? HiveAxylStoreTransactionId { get; set; } = null;
 
+        /// <summary>
+        /// Transaction ID (UUIDv7) of the confirmed subscription record. **null when there was nothing to confirm** — a 200 may still mean nothing was confirmed, so judge by this value.
+        /// </summary>
         public string? HiveAxylTransactionId { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -3248,7 +3492,7 @@ namespace Hive.Axyl.Payments
         ///
         /// - Apple  : the StoreKit 2 transaction JWS (`jwsRepresentation`) verbatim. Three parts, `header.payload.signature`.
         /// - Google : the `purchaseToken` string. The request's `productId` is **also required**.
-        /// - Steam  : return the value **received in the `/purchase/init` or `/purchase/restore` response** unchanged.
+        /// - Steam  : return the value **received in the <see cref="IPaymentsService.InitiatePurchaseAsync"/> or <see cref="IPaymentsService.RestorePurchasesAsync"/> response** unchanged.
         /// - PG     : same as Steam — return the **value the server issued** unchanged.
         ///
         /// &gt; Apple and Google carry *the value the market gave*; Steam and PG carry *the value the server gave*. The source is reversed.
@@ -3262,21 +3506,29 @@ namespace Hive.Axyl.Payments
         ///
         /// &gt; Google still accepts the older form (a serialized `Purchase` object, `{"purchase_data","signature"}`).
         /// &gt; In that case `OriginalJson` must be **exactly what Play returned** — re-serializing it fails signature verification.
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string AxylReceipt { get; set; } = string.Empty;
 
         /// <summary>
         /// Country code (two-letter ISO 3166-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Country { get; set; } = string.Empty;
 
         /// <summary>
         /// Currency code (three-letter ISO 4217)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Currency { get; set; } = string.Empty;
 
         /// <summary>
         /// Language code (two-letter ISO 639-1)
+        ///
+        /// Server API constraints: at least 1 character (`minLength: 1`).
         /// </summary>
         public string Language { get; set; } = string.Empty;
 
@@ -3290,7 +3542,10 @@ namespace Hive.Axyl.Payments
         /// </summary>
         public decimal Price { get; set; } = default;
 
-        public SubscriptionPurchaseRequestProviderId ProviderId { get; set; } = default;
+        /// <summary>
+        /// Market information ( 1: APPLE, 2: GOOGLE, 15: PG, 16: STEAM )
+        /// </summary>
+        public ProviderIdValue ProviderId { get; set; } = default;
 
         /// <summary>
         /// Request time (ms)
@@ -3329,8 +3584,7 @@ namespace Hive.Axyl.Payments
             if (OriginalPrice != null) { w.WritePropertyName("originalPrice"); w.WriteRaw(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDecimal((decimal)OriginalPrice)); }
             w.WritePropertyName("price");
             w.WriteRaw(Hive.Axyl.Core.Serialization.JsonReadHelpers.FormatDecimal((decimal)Price));
-            w.WritePropertyName("providerId");
-            w.WriteValue(SubscriptionPurchaseRequestProviderIdWire.ToWire(ProviderId));
+            if (ProviderId.Value != null) { w.WritePropertyName("providerId"); w.WriteValue(ProviderId.Value); }
             if (RequestTimeMs != null) { w.WritePropertyName("requestTimeMs"); w.WriteValue((long)RequestTimeMs.Value); }
             if (ServerId != null) { w.WritePropertyName("serverId"); w.WriteValue(ServerId); }
             if (StoreTransactionId != null) { w.WritePropertyName("storeTransactionId"); w.WriteValue(StoreTransactionId); }
@@ -3358,7 +3612,7 @@ namespace Hive.Axyl.Payments
                 else if (r.TokenEquals("language")) { r.Read(); o.Language = r.ReadString(); }
                 else if (r.TokenEquals("originalPrice")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.OriginalPrice = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
                 else if (r.TokenEquals("price")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Price = Hive.Axyl.Core.Serialization.JsonReadHelpers.ReadDecimal(r); } }
-                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = SubscriptionPurchaseRequestProviderIdWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("providerId")) { r.Read(); o.ProviderId = new ProviderIdValue(r.ReadString()); }
                 else if (r.TokenEquals("requestTimeMs")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RequestTimeMs = r.ReadInt64(); } }
                 else if (r.TokenEquals("serverId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ServerId = r.ReadString(); } }
                 else if (r.TokenEquals("storeTransactionId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.StoreTransactionId = r.ReadString(); } }
@@ -3375,15 +3629,36 @@ namespace Hive.Axyl.Payments
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (ProviderId.Value == null) return "providerId";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class SubscriptionPurchaseResponseData
     {
+        /// <summary>
+        /// Stored subscription product ID. **The market verification result is authoritative**, so it may differ from the requested value.
+        /// </summary>
         public string? HiveAxylProductId { get; set; } = null;
 
+        /// <summary>
+        /// Lookup key for the subscription record. Used to find the same record at post (confirmation) time.
+        /// </summary>
         public string? HiveAxylStoreTransactionId { get; set; } = null;
 
+        /// <summary>
+        /// Transaction ID of the stored subscription record (UUIDv7). Used for post (confirmation) and reconciliation.
+        /// </summary>
         public string HiveAxylTransactionId { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -3506,6 +3781,41 @@ namespace Hive.Axyl.Payments
 
     }
 
+    public interface IPaymentBadRequestOutcome
+    {
+        string Code => "payment_bad_request";
+    }
+
+    public interface IPaymentInvalidParameterOutcome
+    {
+        string Code => "payment_invalid_parameter";
+    }
+
+    public interface IPaymentResourceNotFoundOutcome
+    {
+        string Code => "payment_resource_not_found";
+    }
+
+    public interface IPaymentUnauthorizedOutcome
+    {
+        string Code => "payment_unauthorized";
+    }
+
+    public interface IVerifyErrorOutcome
+    {
+        string Code => "verify_error";
+    }
+
+    public interface IVerifyDuplicatedOutcome
+    {
+        string Code => "verify_duplicated";
+    }
+
+    public interface IPaymentResourceConflictOutcome
+    {
+        string Code => "payment_resource_conflict";
+    }
+
     /// <summary>
     /// Retrieve Product ID list
     /// </summary>
@@ -3531,7 +3841,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsListStoreProductIdsResult
+        public sealed class PaymentBadRequest : PaymentsListStoreProductIdsResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3540,7 +3850,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsListStoreProductIdsResult
+        public sealed class PaymentInvalidParameter : PaymentsListStoreProductIdsResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -3609,7 +3919,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsFetchAppleProductsResult
+        public sealed class PaymentBadRequest : PaymentsFetchAppleProductsResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3618,7 +3928,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsFetchAppleProductsResult
+        public sealed class PaymentInvalidParameter : PaymentsFetchAppleProductsResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -3687,7 +3997,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsFetchGoogleProductsResult
+        public sealed class PaymentBadRequest : PaymentsFetchGoogleProductsResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3696,7 +4006,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsFetchGoogleProductsResult
+        public sealed class PaymentInvalidParameter : PaymentsFetchGoogleProductsResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -3705,7 +4015,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsFetchGoogleProductsResult
+        public sealed class PaymentResourceNotFound : PaymentsFetchGoogleProductsResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -3774,7 +4084,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsFetchSteamProductsResult
+        public sealed class PaymentBadRequest : PaymentsFetchSteamProductsResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3783,7 +4093,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsFetchSteamProductsResult
+        public sealed class PaymentInvalidParameter : PaymentsFetchSteamProductsResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -3852,7 +4162,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsFetchPgProductsResult
+        public sealed class PaymentBadRequest : PaymentsFetchPgProductsResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3861,7 +4171,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsFetchPgProductsResult
+        public sealed class PaymentInvalidParameter : PaymentsFetchPgProductsResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -3930,7 +4240,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsInitiatePurchaseResult
+        public sealed class PaymentBadRequest : PaymentsInitiatePurchaseResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -3939,7 +4249,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsInitiatePurchaseResult
+        public sealed class PaymentInvalidParameter : PaymentsInitiatePurchaseResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4008,7 +4318,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsCreatePaymentUrlResult
+        public sealed class PaymentBadRequest : PaymentsCreatePaymentUrlResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4017,7 +4327,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsCreatePaymentUrlResult
+        public sealed class PaymentInvalidParameter : PaymentsCreatePaymentUrlResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4086,7 +4396,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsCreatePrePurchaseResult
+        public sealed class PaymentBadRequest : PaymentsCreatePrePurchaseResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4095,7 +4405,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsCreatePrePurchaseResult
+        public sealed class PaymentInvalidParameter : PaymentsCreatePrePurchaseResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4164,7 +4474,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsRecordStorePurchaseResult
+        public sealed class PaymentBadRequest : PaymentsRecordStorePurchaseResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4173,7 +4483,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsRecordStorePurchaseResult
+        public sealed class PaymentInvalidParameter : PaymentsRecordStorePurchaseResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4182,7 +4492,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsRecordStorePurchaseResult
+        public sealed class PaymentResourceNotFound : PaymentsRecordStorePurchaseResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4191,7 +4501,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_unauthorized</c>.</remarks>
-        public sealed class PaymentUnauthorized : PaymentsRecordStorePurchaseResult
+        public sealed class PaymentUnauthorized : PaymentsRecordStorePurchaseResult, IPaymentUnauthorizedOutcome
         {
             public PaymentUnauthorized(string? rawResponse = null)
                 : base(rawResponse)
@@ -4200,7 +4510,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_error</c>.</remarks>
-        public sealed class VerifyError : PaymentsRecordStorePurchaseResult
+        public sealed class VerifyError : PaymentsRecordStorePurchaseResult, IVerifyErrorOutcome
         {
             public VerifyError(string? rawResponse = null)
                 : base(rawResponse)
@@ -4269,7 +4579,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsRequestPurchaseResult
+        public sealed class PaymentBadRequest : PaymentsRequestPurchaseResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4278,7 +4588,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsRequestPurchaseResult
+        public sealed class PaymentInvalidParameter : PaymentsRequestPurchaseResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4287,7 +4597,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsRequestPurchaseResult
+        public sealed class PaymentResourceNotFound : PaymentsRequestPurchaseResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4296,7 +4606,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_unauthorized</c>.</remarks>
-        public sealed class PaymentUnauthorized : PaymentsRequestPurchaseResult
+        public sealed class PaymentUnauthorized : PaymentsRequestPurchaseResult, IPaymentUnauthorizedOutcome
         {
             public PaymentUnauthorized(string? rawResponse = null)
                 : base(rawResponse)
@@ -4305,7 +4615,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_duplicated</c>.</remarks>
-        public sealed class VerifyDuplicated : PaymentsRequestPurchaseResult
+        public sealed class VerifyDuplicated : PaymentsRequestPurchaseResult, IVerifyDuplicatedOutcome
         {
             public VerifyDuplicated(string? rawResponse = null)
                 : base(rawResponse)
@@ -4314,7 +4624,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_error</c>.</remarks>
-        public sealed class VerifyError : PaymentsRequestPurchaseResult
+        public sealed class VerifyError : PaymentsRequestPurchaseResult, IVerifyErrorOutcome
         {
             public VerifyError(string? rawResponse = null)
                 : base(rawResponse)
@@ -4383,7 +4693,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsFinalizePurchaseResult
+        public sealed class PaymentBadRequest : PaymentsFinalizePurchaseResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4392,7 +4702,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsFinalizePurchaseResult
+        public sealed class PaymentInvalidParameter : PaymentsFinalizePurchaseResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4401,7 +4711,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsFinalizePurchaseResult
+        public sealed class PaymentResourceNotFound : PaymentsFinalizePurchaseResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4470,7 +4780,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsRestorePurchasesResult
+        public sealed class PaymentBadRequest : PaymentsRestorePurchasesResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4479,7 +4789,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsRestorePurchasesResult
+        public sealed class PaymentInvalidParameter : PaymentsRestorePurchasesResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4488,7 +4798,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsRestorePurchasesResult
+        public sealed class PaymentResourceNotFound : PaymentsRestorePurchasesResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4533,111 +4843,6 @@ namespace Hive.Axyl.Payments
     }
 
     /// <summary>
-    /// Save and confirm the grant result of a consumable item
-    /// </summary>
-    public abstract partial class PaymentsItemResultResult : AxylResultBase
-    {
-        private PaymentsItemResultResult(string? rawResponse)
-            : base(rawResponse)
-        {
-        }
-
-        /// <summary>
-        /// Operation succeeded
-        /// </summary>
-        public sealed class Success : PaymentsItemResultResult
-        {
-            public SuccessResponseData Data { get; }
-
-            public Success(SuccessResponseData data, string? rawResponse = null)
-                : base(rawResponse)
-            {
-                Data = data;
-                SetSuccess();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>invalid_quantity</c>.</remarks>
-        public sealed class InvalidQuantity : PaymentsItemResultResult
-        {
-            public InvalidQuantity(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>invalid_status</c>.</remarks>
-        public sealed class InvalidStatus : PaymentsItemResultResult
-        {
-            public InvalidStatus(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsItemResultResult
-        {
-            public PaymentBadRequest(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsItemResultResult
-        {
-            public PaymentInvalidParameter(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsItemResultResult
-        {
-            public PaymentResourceNotFound(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <summary>
-        /// Unrecognized outcome code
-        /// </summary>
-        /// <remarks>Maps to wire outcome code <c>UNKNOWN</c>.</remarks>
-        public sealed class UnknownOutcome : PaymentsItemResultResult, IUnknownOutcome
-        {
-            public string Code { get; }
-
-            /// <inheritdoc />
-            public string RawJson => RawResponse ?? throw new InvalidOperationException(
-                "UnknownOutcome always carries a raw response body.");
-
-            public UnknownOutcome(string code, string? rawResponse)
-                : base(rawResponse ?? throw new ArgumentNullException(nameof(rawResponse)))
-            {
-                Code = code ?? throw new ArgumentNullException(nameof(code));
-                SetOutcome();
-            }
-        }
-        /// <summary>
-        /// Framework runtime failure (carries a HiveError)
-        /// </summary>
-        /// <remarks>Maps to wire outcome code <c>FAILURE</c>.</remarks>
-        public sealed class Failure : PaymentsItemResultResult, IUntypedProblem
-        {
-            public HiveError Problem { get; }
-
-            public Failure(HiveError problem, string? rawResponse = null)
-                : base(rawResponse)
-            {
-                Problem = problem;
-                SetUntypedProblem(problem);
-            }
-        }
-    }
-
-    /// <summary>
     /// Subscription pre-preparation
     /// </summary>
     public abstract partial class PaymentsPrepareSubscriptionResult : AxylResultBase
@@ -4662,7 +4867,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsPrepareSubscriptionResult
+        public sealed class PaymentBadRequest : PaymentsPrepareSubscriptionResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4671,7 +4876,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsPrepareSubscriptionResult
+        public sealed class PaymentInvalidParameter : PaymentsPrepareSubscriptionResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4680,7 +4885,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsPrepareSubscriptionResult
+        public sealed class PaymentResourceNotFound : PaymentsPrepareSubscriptionResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4749,7 +4954,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsPurchaseSubscriptionResult
+        public sealed class PaymentBadRequest : PaymentsPurchaseSubscriptionResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4758,7 +4963,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsPurchaseSubscriptionResult
+        public sealed class PaymentInvalidParameter : PaymentsPurchaseSubscriptionResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4767,7 +4972,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_conflict</c>.</remarks>
-        public sealed class PaymentResourceConflict : PaymentsPurchaseSubscriptionResult
+        public sealed class PaymentResourceConflict : PaymentsPurchaseSubscriptionResult, IPaymentResourceConflictOutcome
         {
             public PaymentResourceConflict(string? rawResponse = null)
                 : base(rawResponse)
@@ -4776,7 +4981,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsPurchaseSubscriptionResult
+        public sealed class PaymentResourceNotFound : PaymentsPurchaseSubscriptionResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4785,7 +4990,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_unauthorized</c>.</remarks>
-        public sealed class PaymentUnauthorized : PaymentsPurchaseSubscriptionResult
+        public sealed class PaymentUnauthorized : PaymentsPurchaseSubscriptionResult, IPaymentUnauthorizedOutcome
         {
             public PaymentUnauthorized(string? rawResponse = null)
                 : base(rawResponse)
@@ -4794,7 +4999,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_error</c>.</remarks>
-        public sealed class VerifyError : PaymentsPurchaseSubscriptionResult
+        public sealed class VerifyError : PaymentsPurchaseSubscriptionResult, IVerifyErrorOutcome
         {
             public VerifyError(string? rawResponse = null)
                 : base(rawResponse)
@@ -4863,7 +5068,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_bad_request</c>.</remarks>
-        public sealed class PaymentBadRequest : PaymentsPostSubscriptionResult
+        public sealed class PaymentBadRequest : PaymentsPostSubscriptionResult, IPaymentBadRequestOutcome
         {
             public PaymentBadRequest(string? rawResponse = null)
                 : base(rawResponse)
@@ -4872,7 +5077,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_invalid_parameter</c>.</remarks>
-        public sealed class PaymentInvalidParameter : PaymentsPostSubscriptionResult
+        public sealed class PaymentInvalidParameter : PaymentsPostSubscriptionResult, IPaymentInvalidParameterOutcome
         {
             public PaymentInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -4881,7 +5086,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_resource_not_found</c>.</remarks>
-        public sealed class PaymentResourceNotFound : PaymentsPostSubscriptionResult
+        public sealed class PaymentResourceNotFound : PaymentsPostSubscriptionResult, IPaymentResourceNotFoundOutcome
         {
             public PaymentResourceNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -4890,7 +5095,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>payment_unauthorized</c>.</remarks>
-        public sealed class PaymentUnauthorized : PaymentsPostSubscriptionResult
+        public sealed class PaymentUnauthorized : PaymentsPostSubscriptionResult, IPaymentUnauthorizedOutcome
         {
             public PaymentUnauthorized(string? rawResponse = null)
                 : base(rawResponse)
@@ -4899,7 +5104,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_duplicated</c>.</remarks>
-        public sealed class VerifyDuplicated : PaymentsPostSubscriptionResult
+        public sealed class VerifyDuplicated : PaymentsPostSubscriptionResult, IVerifyDuplicatedOutcome
         {
             public VerifyDuplicated(string? rawResponse = null)
                 : base(rawResponse)
@@ -4908,7 +5113,7 @@ namespace Hive.Axyl.Payments
             }
         }
         /// <remarks>Maps to wire outcome code <c>verify_error</c>.</remarks>
-        public sealed class VerifyError : PaymentsPostSubscriptionResult
+        public sealed class VerifyError : PaymentsPostSubscriptionResult, IVerifyErrorOutcome
         {
             public VerifyError(string? rawResponse = null)
                 : base(rawResponse)

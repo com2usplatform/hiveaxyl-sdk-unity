@@ -104,13 +104,6 @@ namespace Hive.Axyl.Payments
             ApiCallContext? context = null);
 
         /// <summary>
-        /// Save and confirm the grant result of a consumable item
-        /// </summary>
-        Task<PaymentsItemResultResult> ItemResultAsync(
-            ItemResultBody request,
-            ApiCallContext? context = null);
-
-        /// <summary>
         /// Subscription pre-preparation
         /// </summary>
         Task<PaymentsPrepareSubscriptionResult> PrepareSubscriptionAsync(

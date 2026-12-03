@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Tcb
 {
     /// <summary>Registers the Tcb capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class TcbRegistration
+    public static partial class TcbRegistration
     {
         /// <summary>Registers <see cref="ITcbService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddTcb(this IHiveBuilder builder)
         {
-            builder.Register<ITcbService>(
-                r => new TcbService(r.Resolve<ITransport>(), "https://app-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddTcb("https://app-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="ITcbService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.Tcb
         {
             builder.Register<ITcbService>(
                 r => new TcbService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }

@@ -34,6 +34,13 @@ namespace Hive.Axyl.Mailbox
             ApiCallContext? context = null);
 
         /// <summary>
+        /// Resend mail
+        /// </summary>
+        Task<MailboxResendMailResult> ResendMailAsync(
+            ResendMailRequest request,
+            ApiCallContext? context = null);
+
+        /// <summary>
         /// Mark mail as read
         /// </summary>
         Task<MailboxMarkMailAsReadResult> MarkMailAsReadAsync(

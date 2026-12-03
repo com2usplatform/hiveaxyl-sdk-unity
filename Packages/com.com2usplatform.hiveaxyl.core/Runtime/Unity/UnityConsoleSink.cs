@@ -70,7 +70,7 @@ namespace Hive.Axyl.Core.Unity
             s_builder.Append(' ');
             s_builder.Append(entry.Message);
 
-            if (entry.Context != null && entry.Context.Count > 0)
+            if (entry.Context.Count > 0)
             {
                 s_builder.Append(" {");
                 var first = true;

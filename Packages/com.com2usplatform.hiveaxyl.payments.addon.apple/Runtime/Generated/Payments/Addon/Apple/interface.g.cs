@@ -19,46 +19,51 @@ namespace Hive.Axyl.Payments.Addon.Apple
     /// `Transaction`, and `AppStore` APIs to run product queries, the purchase
     /// flow, transaction queries, transaction finishing, and App Store sync on iOS
     /// and macOS, exposing the raw `Product` / `Transaction` / `VerificationResult`
-    /// fields directly at the SDK surface.
+    /// fields directly at the SDK surface. Fields are passed through without
+    /// normalization, and `verification_status` and `verification_error` keep both
+    /// the verified and unverified branches rather than flattening them to a
+    /// boolean.
     /// </summary>
-    public partial interface IAppleStoreKitServiceBridge
+    internal partial interface IAppleStoreKitServiceBridge
     {
         /// <summary>
-        /// Product.products(for:). Returns the matching products; an empty result is
-        /// success, not an error.
+        /// `Product.products(for:)` wrapper. Returns the products matching
+        /// `product_ids`; an empty result is success, not an error.
         /// </summary>
         Task<AppleStoreKitServiceGetProductsResult> GetProductsAsync(
             GetProductsRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Product.purchase(options:). Returns the resulting transaction on success
-        /// (verified or unverified — see VerificationStatus). UserCanceled / Pending
-        /// surface as outcomes.
+        /// `Product.purchase(options:)` wrapper. Returns the resulting transaction on
+        /// success, verified or unverified (see `verification_status`). An OS
+        /// cancellation surfaces as the `UserCanceled` outcome and Ask to Buy as
+        /// `Pending`.
         /// </summary>
         Task<AppleStoreKitServicePurchaseResult> PurchaseAsync(
             PurchaseRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Subscribes to the Transaction.updates async stream. Each arriving
-        /// transaction is delivered via the TransactionUpdated event.
+        /// Subscribes to the `Transaction.updates` async stream. Each arriving
+        /// transaction is delivered through the transaction-updated event. Calling it
+        /// again while the observer is running returns `AlreadyStarted`.
         /// </summary>
         Task<AppleStoreKitServiceStartTransactionObserverResult> StartTransactionObserverAsync(
             StartTransactionObserverRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Cancels the Transaction.updates subscription. Idempotent: calling when no
-        /// observer is running is not an error.
+        /// Cancels the `Transaction.updates` subscription. Idempotent: calling it when
+        /// no observer is running is not an error.
         /// </summary>
         Task<AppleStoreKitServiceStopTransactionObserverResult> StopTransactionObserverAsync(
             StopTransactionObserverRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Drains Transaction.currentEntitlements. Verified and unverified results are
-        /// both returned raw; having no entitlements yields an empty list, not an
+        /// Drains `Transaction.currentEntitlements`. Verified and unverified results
+        /// are both returned raw; having no entitlements yields an empty list, not an
         /// error.
         /// </summary>
         Task<AppleStoreKitServiceGetCurrentEntitlementsResult> GetCurrentEntitlementsAsync(
@@ -66,38 +71,45 @@ namespace Hive.Axyl.Payments.Addon.Apple
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Drains Transaction.all. Large result sets are possible.
+        /// Drains `Transaction.all`. Large result sets are possible. By default,
+        /// StoreKit leaves finished consumables out of `Transaction.all` unless they
+        /// were refunded or revoked.
         /// </summary>
         Task<AppleStoreKitServiceGetAllTransactionsResult> GetAllTransactionsAsync(
             GetAllTransactionsRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Drains Transaction.unfinished.
+        /// Drains `Transaction.unfinished`.
         /// </summary>
         Task<AppleStoreKitServiceGetUnfinishedTransactionsResult> GetUnfinishedTransactionsAsync(
             GetUnfinishedTransactionsRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Transaction.finish. Idempotent for already-finished transactions;
-        /// TransactionNotFound when the id is unknown.
+        /// `Transaction.finish()` wrapper. Finishes the transaction identified by
+        /// `transaction_id`, which it looks up in `Transaction.all`; returns
+        /// `TransactionNotFound` when no transaction there has that id. Finishing an
+        /// already-finished transaction again is idempotent, except for a finished
+        /// consumable: by default `Transaction.all` no longer lists it unless it was
+        /// refunded or revoked, so the call returns `TransactionNotFound`.
         /// </summary>
         Task<AppleStoreKitServiceFinishTransactionResult> FinishTransactionAsync(
             FinishTransactionRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// AppStore.sync — Restore Purchases. May surface an Apple ID re-auth dialog
-        /// (OS); UserCanceled when the user dismisses it.
+        /// `AppStore.sync()` wrapper. Syncs with the App Store to restore purchases.
+        /// May surface the OS Apple ID re-authentication dialog; returns
+        /// `UserCanceled` when the user dismisses it.
         /// </summary>
         Task<AppleStoreKitServiceSyncResult> SyncAsync(
             SyncRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Storefront.current. Needs no StoreKit configuration; requires HiveCore to
-        /// be initialized.
+        /// `Storefront.current` wrapper. Reads the current storefront. Needs no
+        /// StoreKit configuration; requires `HiveCore` to be initialized.
         /// </summary>
         Task<AppleStoreKitServiceGetStorefrontResult> GetStorefrontAsync(
             GetStorefrontRequest request,

@@ -94,8 +94,8 @@ The WebGL backend ships prebuilt inside this package as
 `Runtime/Plugins/WebGL/HiveAxylAuthAddonWebAuth.jspre`, alongside core's
 `HiveAxylCore.jspre` in `com.com2usplatform.hiveaxyl.core`. Unity includes both as
 emscripten pre-js: core's installs `Module['HiveAxylBridge']` and this one
-installs the registration hook that `ExternalUserAgentService.Register()`
-invokes, so the host page needs no changes.
+installs the registration hook that `AddWebAuth()` invokes, so the host page
+needs no changes.
 
 ### The redirect (callback) page
 

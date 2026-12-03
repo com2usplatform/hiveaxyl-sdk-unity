@@ -48,16 +48,97 @@ namespace Hive.Axyl.Mailbox
         El = 29,
         Hu = 30,
         Tl = 31,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="LanguageCodeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="LanguageCode"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="LanguageCode"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="LanguageCode.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="LanguageCode"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct LanguageCodeValue : System.IEquatable<LanguageCodeValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public LanguageCodeValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = LanguageCodeWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="LanguageCode.Unrecognized"/> when it names none, or
+        /// <see cref="LanguageCode.Unspecified"/> when there is no value.</summary>
+        public LanguageCode Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="LanguageCode.Unspecified"/>,
+        /// <see cref="LanguageCode.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator LanguageCodeValue(LanguageCode kind)
+        {
+            var wire = LanguageCodeWire.ToWire(kind);
+            return wire == null ? default : new LanguageCodeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(LanguageCodeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(LanguageCode kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is LanguageCodeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(LanguageCodeValue left, LanguageCodeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(LanguageCodeValue left, LanguageCodeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(LanguageCodeValue left, LanguageCode right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(LanguageCodeValue left, LanguageCode right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(LanguageCode left, LanguageCodeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(LanguageCode left, LanguageCodeValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="LanguageCode"/> values to and
+    /// from their server strings.</summary>
     internal static class LanguageCodeWire
     {
-        public static string ToWire(LanguageCode value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(LanguageCode kind) => kind switch
         {
-            LanguageCode.Unspecified => "LANGUAGE_CODE_UNSPECIFIED",
             LanguageCode.Ko => "ko",
             LanguageCode.En => "en",
             LanguageCode.Ja => "ja",
@@ -89,12 +170,13 @@ namespace Hive.Axyl.Mailbox
             LanguageCode.El => "el",
             LanguageCode.Hu => "hu",
             LanguageCode.Tl => "tl",
-            _ => "",
+            _ => null,
         };
 
-        public static LanguageCode FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="LanguageCode.Unrecognized"/>.</summary>
+        public static LanguageCode KindOf(string wire) => wire switch
         {
-            "LANGUAGE_CODE_UNSPECIFIED" => LanguageCode.Unspecified,
             "ko" => LanguageCode.Ko,
             "en" => LanguageCode.En,
             "ja" => LanguageCode.Ja,
@@ -126,156 +208,245 @@ namespace Hive.Axyl.Mailbox
             "el" => LanguageCode.El,
             "hu" => LanguageCode.Hu,
             "tl" => LanguageCode.Tl,
-            _ => LanguageCode.Unspecified,
+            _ => LanguageCode.Unrecognized,
         };
     }
 
     /// <summary>
-    /// Mail body type
+    /// Mail content type
     ///
-    /// - Distinguishes a text mail from one with attachments
-    /// - Decides whether `attachments` is used
-    /// - For `ATTACHMENT`, the attachment data is reference information identifying game content
-    /// - The mailbox system does not itself deliver or grant the attached content
+    /// - TEXT : text mail. Cannot carry attachment data
+    /// - ATTACHMENT : mail carrying attachment data such as items or coupons. Includes the TEXT type.
     /// </summary>
-    public enum MailMailContentType
+    public enum MailContentType
     {
         Unspecified = 0,
         Text = 1,
         Attachment = 2,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="MailContentTypeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="MailMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class MailMailContentTypeWire
+    /// <summary>A <see cref="MailContentType"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="MailContentType.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="MailContentType"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct MailContentTypeValue : System.IEquatable<MailContentTypeValue>
     {
-        public static string ToWire(MailMailContentType value) => value switch
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public MailContentTypeValue(string value)
         {
-            MailMailContentType.Unspecified => "MAIL_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            MailMailContentType.Text => "TEXT",
-            MailMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = MailContentTypeWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="MailContentType.Unrecognized"/> when it names none, or
+        /// <see cref="MailContentType.Unspecified"/> when there is no value.</summary>
+        public MailContentType Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="MailContentType.Unspecified"/>,
+        /// <see cref="MailContentType.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator MailContentTypeValue(MailContentType kind)
+        {
+            var wire = MailContentTypeWire.ToWire(kind);
+            return wire == null ? default : new MailContentTypeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(MailContentTypeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(MailContentType kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is MailContentTypeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(MailContentTypeValue left, MailContentTypeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(MailContentTypeValue left, MailContentTypeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(MailContentTypeValue left, MailContentType right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(MailContentTypeValue left, MailContentType right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(MailContentType left, MailContentTypeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(MailContentType left, MailContentTypeValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="MailContentType"/> values to and
+    /// from their server strings.</summary>
+    internal static class MailContentTypeWire
+    {
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(MailContentType kind) => kind switch
+        {
+            MailContentType.Text => "TEXT",
+            MailContentType.Attachment => "ATTACHMENT",
+            _ => null,
         };
 
-        public static MailMailContentType FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="MailContentType.Unrecognized"/>.</summary>
+        public static MailContentType KindOf(string wire) => wire switch
         {
-            "MAIL_MAIL_CONTENT_TYPE_UNSPECIFIED" => MailMailContentType.Unspecified,
-            "TEXT" => MailMailContentType.Text,
-            "ATTACHMENT" => MailMailContentType.Attachment,
-            _ => MailMailContentType.Unspecified,
+            "TEXT" => MailContentType.Text,
+            "ATTACHMENT" => MailContentType.Attachment,
+            _ => MailContentType.Unrecognized,
         };
     }
 
     /// <summary>
-    /// Mail status
+    /// Original mail status
     ///
-    /// - The current status value of the mail
-    /// - Used to distinguish statuses such as sent, revoked, and expired
-    /// - Used as the basis for determining mail validity
+    /// - ACTIVE : mail in the active state
+    /// - REVOKED : mail recalled by the sender
+    /// - EXPIRED : mail whose validity period has expired
     /// </summary>
-    public enum MailMailStatus
+    public enum MailStatus
     {
         Unspecified = 0,
         Active = 1,
         Revoked = 2,
         Expired = 3,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="MailStatusValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="MailMailStatus"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class MailMailStatusWire
+    /// <summary>A <see cref="MailStatus"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="MailStatus.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="MailStatus"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct MailStatusValue : System.IEquatable<MailStatusValue>
     {
-        public static string ToWire(MailMailStatus value) => value switch
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public MailStatusValue(string value)
         {
-            MailMailStatus.Unspecified => "MAIL_MAIL_STATUS_UNSPECIFIED",
-            MailMailStatus.Active => "ACTIVE",
-            MailMailStatus.Revoked => "REVOKED",
-            MailMailStatus.Expired => "EXPIRED",
-            _ => "",
-        };
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = MailStatusWire.KindOf(value);
+        }
 
-        public static MailMailStatus FromWire(string wire) => wire switch
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="MailStatus.Unrecognized"/> when it names none, or
+        /// <see cref="MailStatus.Unspecified"/> when there is no value.</summary>
+        public MailStatus Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="MailStatus.Unspecified"/>,
+        /// <see cref="MailStatus.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator MailStatusValue(MailStatus kind)
         {
-            "MAIL_MAIL_STATUS_UNSPECIFIED" => MailMailStatus.Unspecified,
-            "ACTIVE" => MailMailStatus.Active,
-            "REVOKED" => MailMailStatus.Revoked,
-            "EXPIRED" => MailMailStatus.Expired,
-            _ => MailMailStatus.Unspecified,
-        };
+            var wire = MailStatusWire.ToWire(kind);
+            return wire == null ? default : new MailStatusValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(MailStatusValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(MailStatus kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is MailStatusValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(MailStatusValue left, MailStatusValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(MailStatusValue left, MailStatusValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(MailStatusValue left, MailStatus right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(MailStatusValue left, MailStatus right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(MailStatus left, MailStatusValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(MailStatus left, MailStatusValue right) => left != right.Kind;
     }
 
-    /// <summary>
-    /// Mail recipient scope
-    ///
-    /// - Defines the scope of the send
-    /// - Decides whether `recipientPlayerIds` is used
-    /// </summary>
-    public enum MailRecipientScope
+    /// <summary>Maps the server-defined <see cref="MailStatus"/> values to and
+    /// from their server strings.</summary>
+    internal static class MailStatusWire
     {
-        Unspecified = 0,
-        Broadcast = 1,
-        Direct = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="MailRecipientScope"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class MailRecipientScopeWire
-    {
-        public static string ToWire(MailRecipientScope value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(MailStatus kind) => kind switch
         {
-            MailRecipientScope.Unspecified => "MAIL_RECIPIENT_SCOPE_UNSPECIFIED",
-            MailRecipientScope.Broadcast => "BROADCAST",
-            MailRecipientScope.Direct => "DIRECT",
-            _ => "",
+            MailStatus.Active => "ACTIVE",
+            MailStatus.Revoked => "REVOKED",
+            MailStatus.Expired => "EXPIRED",
+            _ => null,
         };
 
-        public static MailRecipientScope FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="MailStatus.Unrecognized"/>.</summary>
+        public static MailStatus KindOf(string wire) => wire switch
         {
-            "MAIL_RECIPIENT_SCOPE_UNSPECIFIED" => MailRecipientScope.Unspecified,
-            "BROADCAST" => MailRecipientScope.Broadcast,
-            "DIRECT" => MailRecipientScope.Direct,
-            _ => MailRecipientScope.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Sender type
-    /// </summary>
-    public enum MailSenderType
-    {
-        Unspecified = 0,
-        Admin = 1,
-        HiveSystem = 2,
-        ProjectSystem = 3,
-        User = 4,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="MailSenderType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class MailSenderTypeWire
-    {
-        public static string ToWire(MailSenderType value) => value switch
-        {
-            MailSenderType.Unspecified => "MAIL_SENDER_TYPE_UNSPECIFIED",
-            MailSenderType.Admin => "ADMIN",
-            MailSenderType.HiveSystem => "HIVE_SYSTEM",
-            MailSenderType.ProjectSystem => "PROJECT_SYSTEM",
-            MailSenderType.User => "USER",
-            _ => "",
-        };
-
-        public static MailSenderType FromWire(string wire) => wire switch
-        {
-            "MAIL_SENDER_TYPE_UNSPECIFIED" => MailSenderType.Unspecified,
-            "ADMIN" => MailSenderType.Admin,
-            "HIVE_SYSTEM" => MailSenderType.HiveSystem,
-            "PROJECT_SYSTEM" => MailSenderType.ProjectSystem,
-            "USER" => MailSenderType.User,
-            _ => MailSenderType.Unspecified,
+            "ACTIVE" => MailStatus.Active,
+            "REVOKED" => MailStatus.Revoked,
+            "EXPIRED" => MailStatus.Expired,
+            _ => MailStatus.Unrecognized,
         };
     }
 
@@ -291,394 +462,465 @@ namespace Hive.Axyl.Mailbox
         Text = 1,
         Attachment = 2,
         All = 3,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="MarkMailRequestTargetValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="MarkMailRequestTarget"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="MarkMailRequestTarget"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="MarkMailRequestTarget.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="MarkMailRequestTarget"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct MarkMailRequestTargetValue : System.IEquatable<MarkMailRequestTargetValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public MarkMailRequestTargetValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = MarkMailRequestTargetWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="MarkMailRequestTarget.Unrecognized"/> when it names none, or
+        /// <see cref="MarkMailRequestTarget.Unspecified"/> when there is no value.</summary>
+        public MarkMailRequestTarget Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="MarkMailRequestTarget.Unspecified"/>,
+        /// <see cref="MarkMailRequestTarget.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator MarkMailRequestTargetValue(MarkMailRequestTarget kind)
+        {
+            var wire = MarkMailRequestTargetWire.ToWire(kind);
+            return wire == null ? default : new MarkMailRequestTargetValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(MarkMailRequestTargetValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(MarkMailRequestTarget kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is MarkMailRequestTargetValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(MarkMailRequestTargetValue left, MarkMailRequestTargetValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(MarkMailRequestTargetValue left, MarkMailRequestTargetValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(MarkMailRequestTargetValue left, MarkMailRequestTarget right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(MarkMailRequestTargetValue left, MarkMailRequestTarget right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(MarkMailRequestTarget left, MarkMailRequestTargetValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(MarkMailRequestTarget left, MarkMailRequestTargetValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="MarkMailRequestTarget"/> values to and
+    /// from their server strings.</summary>
     internal static class MarkMailRequestTargetWire
     {
-        public static string ToWire(MarkMailRequestTarget value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(MarkMailRequestTarget kind) => kind switch
         {
-            MarkMailRequestTarget.Unspecified => "MARK_MAIL_REQUEST_TARGET_UNSPECIFIED",
             MarkMailRequestTarget.Text => "TEXT",
             MarkMailRequestTarget.Attachment => "ATTACHMENT",
             MarkMailRequestTarget.All => "ALL",
-            _ => "",
+            _ => null,
         };
 
-        public static MarkMailRequestTarget FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="MarkMailRequestTarget.Unrecognized"/>.</summary>
+        public static MarkMailRequestTarget KindOf(string wire) => wire switch
         {
-            "MARK_MAIL_REQUEST_TARGET_UNSPECIFIED" => MarkMailRequestTarget.Unspecified,
             "TEXT" => MarkMailRequestTarget.Text,
             "ATTACHMENT" => MarkMailRequestTarget.Attachment,
             "ALL" => MarkMailRequestTarget.All,
-            _ => MarkMailRequestTarget.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Mail content type
-    ///
-    /// - The body type of the mail data
-    /// - Used to distinguish plain text mail from mail with attachments
-    /// - Used to determine whether attachment data exists
-    /// </summary>
-    public enum ReceivedMailListItemMailContentType
-    {
-        Unspecified = 0,
-        Text = 1,
-        Attachment = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="ReceivedMailListItemMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class ReceivedMailListItemMailContentTypeWire
-    {
-        public static string ToWire(ReceivedMailListItemMailContentType value) => value switch
-        {
-            ReceivedMailListItemMailContentType.Unspecified => "RECEIVED_MAIL_LIST_ITEM_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            ReceivedMailListItemMailContentType.Text => "TEXT",
-            ReceivedMailListItemMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
-        };
-
-        public static ReceivedMailListItemMailContentType FromWire(string wire) => wire switch
-        {
-            "RECEIVED_MAIL_LIST_ITEM_MAIL_CONTENT_TYPE_UNSPECIFIED" => ReceivedMailListItemMailContentType.Unspecified,
-            "TEXT" => ReceivedMailListItemMailContentType.Text,
-            "ATTACHMENT" => ReceivedMailListItemMailContentType.Attachment,
-            _ => ReceivedMailListItemMailContentType.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Sender type
-    /// </summary>
-    public enum ReceivedMailListItemSenderType
-    {
-        Unspecified = 0,
-        Admin = 1,
-        HiveSystem = 2,
-        ProjectSystem = 3,
-        User = 4,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="ReceivedMailListItemSenderType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class ReceivedMailListItemSenderTypeWire
-    {
-        public static string ToWire(ReceivedMailListItemSenderType value) => value switch
-        {
-            ReceivedMailListItemSenderType.Unspecified => "RECEIVED_MAIL_LIST_ITEM_SENDER_TYPE_UNSPECIFIED",
-            ReceivedMailListItemSenderType.Admin => "ADMIN",
-            ReceivedMailListItemSenderType.HiveSystem => "HIVE_SYSTEM",
-            ReceivedMailListItemSenderType.ProjectSystem => "PROJECT_SYSTEM",
-            ReceivedMailListItemSenderType.User => "USER",
-            _ => "",
-        };
-
-        public static ReceivedMailListItemSenderType FromWire(string wire) => wire switch
-        {
-            "RECEIVED_MAIL_LIST_ITEM_SENDER_TYPE_UNSPECIFIED" => ReceivedMailListItemSenderType.Unspecified,
-            "ADMIN" => ReceivedMailListItemSenderType.Admin,
-            "HIVE_SYSTEM" => ReceivedMailListItemSenderType.HiveSystem,
-            "PROJECT_SYSTEM" => ReceivedMailListItemSenderType.ProjectSystem,
-            "USER" => ReceivedMailListItemSenderType.User,
-            _ => ReceivedMailListItemSenderType.Unspecified,
+            _ => MarkMailRequestTarget.Unrecognized,
         };
     }
 
     /// <summary>
     /// Query direction
+    ///
+    /// - NEXT: mail older than the cursor (default)
+    /// - PREVIOUS: mail newer than the cursor
     /// </summary>
     public enum ReceivedMailSearchRequestDirection
     {
         Unspecified = 0,
         Previous = 1,
         Next = 2,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="ReceivedMailSearchRequestDirectionValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="ReceivedMailSearchRequestDirection"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="ReceivedMailSearchRequestDirection"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="ReceivedMailSearchRequestDirection.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="ReceivedMailSearchRequestDirection"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct ReceivedMailSearchRequestDirectionValue : System.IEquatable<ReceivedMailSearchRequestDirectionValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public ReceivedMailSearchRequestDirectionValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = ReceivedMailSearchRequestDirectionWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="ReceivedMailSearchRequestDirection.Unrecognized"/> when it names none, or
+        /// <see cref="ReceivedMailSearchRequestDirection.Unspecified"/> when there is no value.</summary>
+        public ReceivedMailSearchRequestDirection Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="ReceivedMailSearchRequestDirection.Unspecified"/>,
+        /// <see cref="ReceivedMailSearchRequestDirection.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator ReceivedMailSearchRequestDirectionValue(ReceivedMailSearchRequestDirection kind)
+        {
+            var wire = ReceivedMailSearchRequestDirectionWire.ToWire(kind);
+            return wire == null ? default : new ReceivedMailSearchRequestDirectionValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(ReceivedMailSearchRequestDirectionValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(ReceivedMailSearchRequestDirection kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is ReceivedMailSearchRequestDirectionValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(ReceivedMailSearchRequestDirectionValue left, ReceivedMailSearchRequestDirectionValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(ReceivedMailSearchRequestDirectionValue left, ReceivedMailSearchRequestDirectionValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(ReceivedMailSearchRequestDirectionValue left, ReceivedMailSearchRequestDirection right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(ReceivedMailSearchRequestDirectionValue left, ReceivedMailSearchRequestDirection right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(ReceivedMailSearchRequestDirection left, ReceivedMailSearchRequestDirectionValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(ReceivedMailSearchRequestDirection left, ReceivedMailSearchRequestDirectionValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="ReceivedMailSearchRequestDirection"/> values to and
+    /// from their server strings.</summary>
     internal static class ReceivedMailSearchRequestDirectionWire
     {
-        public static string ToWire(ReceivedMailSearchRequestDirection value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(ReceivedMailSearchRequestDirection kind) => kind switch
         {
-            ReceivedMailSearchRequestDirection.Unspecified => "RECEIVED_MAIL_SEARCH_REQUEST_DIRECTION_UNSPECIFIED",
             ReceivedMailSearchRequestDirection.Previous => "PREVIOUS",
             ReceivedMailSearchRequestDirection.Next => "NEXT",
-            _ => "",
+            _ => null,
         };
 
-        public static ReceivedMailSearchRequestDirection FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="ReceivedMailSearchRequestDirection.Unrecognized"/>.</summary>
+        public static ReceivedMailSearchRequestDirection KindOf(string wire) => wire switch
         {
-            "RECEIVED_MAIL_SEARCH_REQUEST_DIRECTION_UNSPECIFIED" => ReceivedMailSearchRequestDirection.Unspecified,
             "PREVIOUS" => ReceivedMailSearchRequestDirection.Previous,
             "NEXT" => ReceivedMailSearchRequestDirection.Next,
-            _ => ReceivedMailSearchRequestDirection.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// The mail body type
-    ///
-    /// - Use it to filter plain-text mail or mail carrying an attachment
-    /// - Omit it to leave the search condition unapplied
-    /// </summary>
-    public enum ReceivedMailSearchRequestMailContentType
-    {
-        Unspecified = 0,
-        Text = 1,
-        Attachment = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="ReceivedMailSearchRequestMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class ReceivedMailSearchRequestMailContentTypeWire
-    {
-        public static string ToWire(ReceivedMailSearchRequestMailContentType value) => value switch
-        {
-            ReceivedMailSearchRequestMailContentType.Unspecified => "RECEIVED_MAIL_SEARCH_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            ReceivedMailSearchRequestMailContentType.Text => "TEXT",
-            ReceivedMailSearchRequestMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
-        };
-
-        public static ReceivedMailSearchRequestMailContentType FromWire(string wire) => wire switch
-        {
-            "RECEIVED_MAIL_SEARCH_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED" => ReceivedMailSearchRequestMailContentType.Unspecified,
-            "TEXT" => ReceivedMailSearchRequestMailContentType.Text,
-            "ATTACHMENT" => ReceivedMailSearchRequestMailContentType.Attachment,
-            _ => ReceivedMailSearchRequestMailContentType.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Mail content type
-    ///
-    /// - Used to distinguish text mail from mail with attachments
-    /// - Basis value for determining whether attachments is used
-    /// - When ATTACHMENT, attachment data is reference information for identifying game content
-    /// - The mailbox system does not perform actual receipt or grant processing of attachment content
-    /// </summary>
-    public enum SendMailRequestMailContentType
-    {
-        Unspecified = 0,
-        Text = 1,
-        Attachment = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="SendMailRequestMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SendMailRequestMailContentTypeWire
-    {
-        public static string ToWire(SendMailRequestMailContentType value) => value switch
-        {
-            SendMailRequestMailContentType.Unspecified => "SEND_MAIL_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            SendMailRequestMailContentType.Text => "TEXT",
-            SendMailRequestMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
-        };
-
-        public static SendMailRequestMailContentType FromWire(string wire) => wire switch
-        {
-            "SEND_MAIL_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED" => SendMailRequestMailContentType.Unspecified,
-            "TEXT" => SendMailRequestMailContentType.Text,
-            "ATTACHMENT" => SendMailRequestMailContentType.Attachment,
-            _ => SendMailRequestMailContentType.Unspecified,
+            _ => ReceivedMailSearchRequestDirection.Unrecognized,
         };
     }
 
     /// <summary>
     /// Mail recipient scope
     ///
-    /// - Defines the scope of the recipients
-    /// - Decides whether `recipientPlayerIds` is used
-    /// - `recipientScope=BROADCAST` is available only to a principal whose JWT `subject_type` is `project` or `product`
-    /// - A principal with `subject_type` `user` that requests `recipientScope=BROADCAST` gets 400 bad request
+    /// - (no longer supported) BROADCAST : every user
+    /// - DIRECT : the specified users
     /// </summary>
-    public enum SendMailRequestRecipientScope
+    public enum RecipientScope
     {
         Unspecified = 0,
         Broadcast = 1,
         Direct = 2,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="RecipientScopeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="SendMailRequestRecipientScope"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SendMailRequestRecipientScopeWire
+    /// <summary>A <see cref="RecipientScope"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="RecipientScope.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="RecipientScope"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct RecipientScopeValue : System.IEquatable<RecipientScopeValue>
     {
-        public static string ToWire(SendMailRequestRecipientScope value) => value switch
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public RecipientScopeValue(string value)
         {
-            SendMailRequestRecipientScope.Unspecified => "SEND_MAIL_REQUEST_RECIPIENT_SCOPE_UNSPECIFIED",
-            SendMailRequestRecipientScope.Broadcast => "BROADCAST",
-            SendMailRequestRecipientScope.Direct => "DIRECT",
-            _ => "",
-        };
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = RecipientScopeWire.KindOf(value);
+        }
 
-        public static SendMailRequestRecipientScope FromWire(string wire) => wire switch
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="RecipientScope.Unrecognized"/> when it names none, or
+        /// <see cref="RecipientScope.Unspecified"/> when there is no value.</summary>
+        public RecipientScope Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="RecipientScope.Unspecified"/>,
+        /// <see cref="RecipientScope.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator RecipientScopeValue(RecipientScope kind)
         {
-            "SEND_MAIL_REQUEST_RECIPIENT_SCOPE_UNSPECIFIED" => SendMailRequestRecipientScope.Unspecified,
-            "BROADCAST" => SendMailRequestRecipientScope.Broadcast,
-            "DIRECT" => SendMailRequestRecipientScope.Direct,
-            _ => SendMailRequestRecipientScope.Unspecified,
-        };
+            var wire = RecipientScopeWire.ToWire(kind);
+            return wire == null ? default : new RecipientScopeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(RecipientScopeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(RecipientScope kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is RecipientScopeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(RecipientScopeValue left, RecipientScopeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(RecipientScopeValue left, RecipientScopeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(RecipientScopeValue left, RecipientScope right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(RecipientScopeValue left, RecipientScope right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(RecipientScope left, RecipientScopeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(RecipientScope left, RecipientScopeValue right) => left != right.Kind;
     }
 
-    /// <summary>
-    /// Mail content type
-    ///
-    /// - The body type of the mail data
-    /// - Used to distinguish plain text mail from mail with attachments
-    /// - Used to determine whether attachment data exists
-    /// </summary>
-    public enum SentMailListItemMailContentType
+    /// <summary>Maps the server-defined <see cref="RecipientScope"/> values to and
+    /// from their server strings.</summary>
+    internal static class RecipientScopeWire
     {
-        Unspecified = 0,
-        Text = 1,
-        Attachment = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="SentMailListItemMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SentMailListItemMailContentTypeWire
-    {
-        public static string ToWire(SentMailListItemMailContentType value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(RecipientScope kind) => kind switch
         {
-            SentMailListItemMailContentType.Unspecified => "SENT_MAIL_LIST_ITEM_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            SentMailListItemMailContentType.Text => "TEXT",
-            SentMailListItemMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
+            RecipientScope.Broadcast => "BROADCAST",
+            RecipientScope.Direct => "DIRECT",
+            _ => null,
         };
 
-        public static SentMailListItemMailContentType FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="RecipientScope.Unrecognized"/>.</summary>
+        public static RecipientScope KindOf(string wire) => wire switch
         {
-            "SENT_MAIL_LIST_ITEM_MAIL_CONTENT_TYPE_UNSPECIFIED" => SentMailListItemMailContentType.Unspecified,
-            "TEXT" => SentMailListItemMailContentType.Text,
-            "ATTACHMENT" => SentMailListItemMailContentType.Attachment,
-            _ => SentMailListItemMailContentType.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Mail status
-    ///
-    /// - The current status value of the mail
-    /// - Used to distinguish statuses such as sent, revoked, and expired
-    /// - Used as the basis for determining mail validity
-    /// </summary>
-    public enum SentMailListItemMailStatus
-    {
-        Unspecified = 0,
-        Active = 1,
-        Revoked = 2,
-        Expired = 3,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="SentMailListItemMailStatus"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SentMailListItemMailStatusWire
-    {
-        public static string ToWire(SentMailListItemMailStatus value) => value switch
-        {
-            SentMailListItemMailStatus.Unspecified => "SENT_MAIL_LIST_ITEM_MAIL_STATUS_UNSPECIFIED",
-            SentMailListItemMailStatus.Active => "ACTIVE",
-            SentMailListItemMailStatus.Revoked => "REVOKED",
-            SentMailListItemMailStatus.Expired => "EXPIRED",
-            _ => "",
-        };
-
-        public static SentMailListItemMailStatus FromWire(string wire) => wire switch
-        {
-            "SENT_MAIL_LIST_ITEM_MAIL_STATUS_UNSPECIFIED" => SentMailListItemMailStatus.Unspecified,
-            "ACTIVE" => SentMailListItemMailStatus.Active,
-            "REVOKED" => SentMailListItemMailStatus.Revoked,
-            "EXPIRED" => SentMailListItemMailStatus.Expired,
-            _ => SentMailListItemMailStatus.Unspecified,
-        };
-    }
-
-    /// <summary>
-    /// Mail content type
-    ///
-    /// - Body type condition of the mail to retrieve
-    /// - Used to filter plain text mail or mail with attachments
-    /// - Retrieves all types if no value is provided
-    /// </summary>
-    public enum SentMailSearchRequestMailContentType
-    {
-        Unspecified = 0,
-        Text = 1,
-        Attachment = 2,
-    }
-
-    /// <summary>JSON wire conversion for <see cref="SentMailSearchRequestMailContentType"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SentMailSearchRequestMailContentTypeWire
-    {
-        public static string ToWire(SentMailSearchRequestMailContentType value) => value switch
-        {
-            SentMailSearchRequestMailContentType.Unspecified => "SENT_MAIL_SEARCH_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED",
-            SentMailSearchRequestMailContentType.Text => "TEXT",
-            SentMailSearchRequestMailContentType.Attachment => "ATTACHMENT",
-            _ => "",
-        };
-
-        public static SentMailSearchRequestMailContentType FromWire(string wire) => wire switch
-        {
-            "SENT_MAIL_SEARCH_REQUEST_MAIL_CONTENT_TYPE_UNSPECIFIED" => SentMailSearchRequestMailContentType.Unspecified,
-            "TEXT" => SentMailSearchRequestMailContentType.Text,
-            "ATTACHMENT" => SentMailSearchRequestMailContentType.Attachment,
-            _ => SentMailSearchRequestMailContentType.Unspecified,
+            "BROADCAST" => RecipientScope.Broadcast,
+            "DIRECT" => RecipientScope.Direct,
+            _ => RecipientScope.Unrecognized,
         };
     }
 
     /// <summary>
-    /// Mail status
-    ///
-    /// - Mail status condition to retrieve
-    /// - Used to filter the list based on the current status of the mail
-    /// - Retrieves all statuses if no value is provided
+    /// Sender type
     /// </summary>
-    public enum SentMailSearchRequestMailStatus
+    public enum SenderType
     {
         Unspecified = 0,
-        Active = 1,
-        Revoked = 2,
-        Expired = 3,
+        Admin = 1,
+        HiveSystem = 2,
+        ProjectSystem = 3,
+        User = 4,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="SenderTypeValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="SentMailSearchRequestMailStatus"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
-    internal static class SentMailSearchRequestMailStatusWire
+    /// <summary>A <see cref="SenderType"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="SenderType.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="SenderType"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct SenderTypeValue : System.IEquatable<SenderTypeValue>
     {
-        public static string ToWire(SentMailSearchRequestMailStatus value) => value switch
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public SenderTypeValue(string value)
         {
-            SentMailSearchRequestMailStatus.Unspecified => "SENT_MAIL_SEARCH_REQUEST_MAIL_STATUS_UNSPECIFIED",
-            SentMailSearchRequestMailStatus.Active => "ACTIVE",
-            SentMailSearchRequestMailStatus.Revoked => "REVOKED",
-            SentMailSearchRequestMailStatus.Expired => "EXPIRED",
-            _ => "",
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = SenderTypeWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="SenderType.Unrecognized"/> when it names none, or
+        /// <see cref="SenderType.Unspecified"/> when there is no value.</summary>
+        public SenderType Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="SenderType.Unspecified"/>,
+        /// <see cref="SenderType.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator SenderTypeValue(SenderType kind)
+        {
+            var wire = SenderTypeWire.ToWire(kind);
+            return wire == null ? default : new SenderTypeValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(SenderTypeValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(SenderType kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is SenderTypeValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(SenderTypeValue left, SenderTypeValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(SenderTypeValue left, SenderTypeValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(SenderTypeValue left, SenderType right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(SenderTypeValue left, SenderType right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(SenderType left, SenderTypeValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(SenderType left, SenderTypeValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="SenderType"/> values to and
+    /// from their server strings.</summary>
+    internal static class SenderTypeWire
+    {
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(SenderType kind) => kind switch
+        {
+            SenderType.Admin => "ADMIN",
+            SenderType.HiveSystem => "HIVE_SYSTEM",
+            SenderType.ProjectSystem => "PROJECT_SYSTEM",
+            SenderType.User => "USER",
+            _ => null,
         };
 
-        public static SentMailSearchRequestMailStatus FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="SenderType.Unrecognized"/>.</summary>
+        public static SenderType KindOf(string wire) => wire switch
         {
-            "SENT_MAIL_SEARCH_REQUEST_MAIL_STATUS_UNSPECIFIED" => SentMailSearchRequestMailStatus.Unspecified,
-            "ACTIVE" => SentMailSearchRequestMailStatus.Active,
-            "REVOKED" => SentMailSearchRequestMailStatus.Revoked,
-            "EXPIRED" => SentMailSearchRequestMailStatus.Expired,
-            _ => SentMailSearchRequestMailStatus.Unspecified,
+            "ADMIN" => SenderType.Admin,
+            "HIVE_SYSTEM" => SenderType.HiveSystem,
+            "PROJECT_SYSTEM" => SenderType.ProjectSystem,
+            "USER" => SenderType.User,
+            _ => SenderType.Unrecognized,
         };
     }
 }

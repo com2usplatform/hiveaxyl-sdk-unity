@@ -15,13 +15,11 @@ namespace Hive.Axyl.Auth.Addon.GPG
     /// <summary>
     /// Registers the native <c>GooglePlayGamesService</c> plugin with Core's bridge
     /// dispatcher so <see cref="IGooglePlayGamesServiceBridge"/> calls reach the native
-    /// implementation. Called automatically when the SDK plugin that wraps this
-    /// service is created, including through its <c>HiveBootstrap</c> builder
-    /// registration, so there is no need to call <see cref="Register()"/> yourself.
-    /// A repeat call replaces the native plugin with a new instance and discards
-    /// its state.
+    /// implementation. The SDK plugin that wraps this service calls it from its
+    /// constructor. A repeat call replaces the native plugin with a new instance
+    /// and discards its state.
     /// </summary>
-    public static class GooglePlayGamesService
+    internal static class GooglePlayGamesService
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         private static void NativeRegister()
@@ -30,10 +28,11 @@ namespace Hive.Axyl.Auth.Addon.GPG
             plugin.CallStatic("register");
         }
 #else
-        // This service has no native plugin for this build platform:
-        // registration is a no-op so Register() compiles without binding a
-        // native symbol the platform never ships. Bridge calls return a Failure
-        // result because no native plugin is registered.
+        // This service has no native plugin for this build platform, and the
+        // Editor never registers one: registration is a no-op so Register()
+        // compiles without binding a native symbol the platform never ships.
+        // Bridge calls return a Failure result because no native plugin is
+        // registered.
         private static void NativeRegister()
         {
         }
@@ -43,7 +42,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// Registers the native plugin with its default adapter. A repeat call
         /// replaces the native plugin and discards its state.
         /// </summary>
-        public static void Register()
+        internal static void Register()
         {
             NativeRegister();
         }

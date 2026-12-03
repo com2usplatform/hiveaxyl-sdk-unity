@@ -114,11 +114,11 @@ namespace Hive.Axyl.ServiceAccess
                         case "invalid_parameter":
                         case "missing_field":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new ServiceAccessGetActiveMaintenancesResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -218,11 +218,11 @@ namespace Hive.Axyl.ServiceAccess
                         case "invalid_parameter":
                         case "missing_field":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new ServiceAccessCheckClientUpdateResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -322,11 +322,11 @@ namespace Hive.Axyl.ServiceAccess
                         case "invalid_parameter":
                         case "missing_field":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new ServiceAccessCheckCountryBlockResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

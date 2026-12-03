@@ -20,16 +20,15 @@ namespace Hive.Axyl.Payments.Addon.Steam
     /// lifecycle so the App can start and stop forwarding raw authorization
     /// responses on Windows and macOS.
     /// </summary>
-    public partial interface ISteamMicrotransactionsServiceBridge
+    internal partial interface ISteamMicrotransactionsServiceBridge
     {
         /// <summary>
         /// Registers the Steamworks `MicroTxnAuthorizationResponse_t` callback
-        /// listener. Assumes the `com.com2usplatform.hiveaxyl.steamworks`
-        /// infrastructure module's callback dispatcher is running after
-        /// `SteamAPI_Init` succeeds. Returns `AlreadyStarted` when a listener
-        /// is already registered. Failure (`HiveError`) with
-        /// `FAILED_PRECONDITION` and `ExternalCode`
-        /// `STEAMWORKS_NOT_INITIALIZED` means `SteamAPI_Init` has not run.
+        /// listener. Callbacks reach it only when the app has initialized the Steam
+        /// API and runs the Steam callbacks every frame; the addon does neither.
+        /// Returns `AlreadyStarted` when a listener is already registered. Fails with
+        /// `HiveErrorCode.FailedPrecondition` and the external code
+        /// `STEAMWORKS_NOT_INITIALIZED` when the Steam client is not running.
         /// </summary>
         Task<SteamMicrotransactionsServiceStartCallbackListenerResult> StartCallbackListenerAsync(
             StartCallbackListenerRequest request,
@@ -37,7 +36,8 @@ namespace Hive.Axyl.Payments.Addon.Steam
 
         /// <summary>
         /// Unregisters the callback listener. Idempotent: calling when no listener is
-        /// registered is not an error.
+        /// registered is not an error. A cancelled call does not unregister the
+        /// listener.
         /// </summary>
         Task<SteamMicrotransactionsServiceStopCallbackListenerResult> StopCallbackListenerAsync(
             StopCallbackListenerRequest request,

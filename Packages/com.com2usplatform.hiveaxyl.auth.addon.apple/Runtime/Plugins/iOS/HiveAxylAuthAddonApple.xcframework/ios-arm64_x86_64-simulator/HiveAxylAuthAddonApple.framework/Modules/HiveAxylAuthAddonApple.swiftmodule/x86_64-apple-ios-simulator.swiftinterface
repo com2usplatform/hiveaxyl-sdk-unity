@@ -31,17 +31,17 @@ public struct AppleSignInServiceLoginRequest : Swift.Codable {
 public struct AppleSignInServiceLoginResponse : Swift.Codable {
   public var userIdentifier: Swift.String
   public var identityToken: Swift.String
-  public var authorizationCode: Swift.String
-  public var email: Swift.String
-  public var userName: HiveAxylAuthAddonApple.AppleUserName
+  public var authorizationCode: Swift.String?
+  public var email: Swift.String?
+  public var userName: HiveAxylAuthAddonApple.AppleUserName?
   public var realUserStatus: HiveAxylAuthAddonApple.RealUserStatus
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
 public struct AppleUserName : Swift.Codable {
-  public var givenName: Swift.String
-  public var familyName: Swift.String
-  public var middleName: Swift.String
+  public var givenName: Swift.String?
+  public var familyName: Swift.String?
+  public var middleName: Swift.String?
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }

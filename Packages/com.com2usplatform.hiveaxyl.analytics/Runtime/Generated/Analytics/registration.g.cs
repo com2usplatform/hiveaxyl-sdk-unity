@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Analytics
 {
     /// <summary>Registers the Analytics capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class AnalyticsRegistration
+    public static partial class AnalyticsRegistration
     {
         /// <summary>Registers <see cref="IAnalyticsService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddAnalytics(this IHiveBuilder builder)
         {
-            builder.Register<IAnalyticsService>(
-                r => new AnalyticsService(r.Resolve<ITransport>(), "https://data-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddAnalytics("https://data-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="IAnalyticsService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.Analytics
         {
             builder.Register<IAnalyticsService>(
                 r => new AnalyticsService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }

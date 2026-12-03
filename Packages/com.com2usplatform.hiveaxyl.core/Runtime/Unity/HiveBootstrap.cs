@@ -25,7 +25,7 @@ namespace Hive.Axyl.Core.Unity
     /// void Start()
     /// {
     ///     var config = CoreConfig.CreateBuilder("com.example.game")
-    ///         .SetTimeoutMillis(10000)
+    ///         .SetTimeout(TimeSpan.FromSeconds(10))
     ///         .Build();
     ///
     ///     HiveBootstrap.Initialize(config);
@@ -72,14 +72,14 @@ namespace Hive.Axyl.Core.Unity
 
         /// <summary>
         /// Initializes the SDK for Unity and runs an assembly closure to register
-        /// capabilities and platform ports (see
+        /// Capabilities and Plugins (see
         /// <see cref="HiveCore.Initialize(CoreConfig, PlatformAdapters, System.Action{IHiveBuilder})"/>).
         /// </summary>
         /// <param name="config">
         /// SDK configuration created via <see cref="CoreConfig.CreateBuilder"/>.
         /// </param>
         /// <param name="assemble">
-        /// Optional registration closure for capabilities and platform ports; may be null.
+        /// Optional registration closure for Capabilities and Plugins; may be null.
         /// </param>
         /// <param name="decorateTransport">
         /// Optional wrapper applied to the Unity transport before it enters the pipeline.
@@ -186,6 +186,21 @@ namespace Hive.Axyl.Core.Unity
             HiveCore.Shutdown();
             s_instance = null;
         }
+
+#if UNITY_EDITOR
+        // A domain reload, which a script change starts even during Play mode,
+        // discards the managed SDK without destroying this component, so
+        // OnDestroy does not run. Native libraries stay loaded in the Editor
+        // and keep the callbacks the old domain registered; a native call into
+        // one after the reload crashes the Editor. Shut down while the old
+        // domain still runs. This covers an SDK initialized without
+        // HiveBootstrap too, and does nothing when it is not initialized.
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void ShutDownBeforeDomainReload()
+        {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += HiveCore.Shutdown;
+        }
+#endif
 
         /// <summary>
         /// Selects the <see cref="IPlatformInvoker"/> matching the current Unity build target.

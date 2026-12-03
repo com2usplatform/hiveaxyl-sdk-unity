@@ -17,17 +17,24 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     /// <summary>
     /// External user-agent authentication addon. Opens OAuth 2.0 (RFC 8252)
     /// authorization URLs in platform-provided browser or web-auth UI and returns
-    /// the captured redirect callback without interpreting OAuth parameters.
+    /// the captured redirect callback without interpreting OAuth parameters. OAuth
+    /// interpretation such as PKCE, state, and nonce, and redirect-URI matching are
+    /// left to the app.
     /// </summary>
-    public partial interface IExternalUserAgentServiceBridge
+    internal partial interface IExternalUserAgentServiceBridge
     {
         /// <summary>
         /// Opens the authorization URL in the external user-agent session and waits
         /// for the platform redirect callback. Returns the raw callback URL and parsed
-        /// query parameters on success, `UserCanceled` when the user dismisses the OS
-        /// UI, and failure when the request is invalid, another session is already in
-        /// flight, the operation is canceled programmatically, the platform is
-        /// unsupported, or the native callback cannot be processed.
+        /// query parameters on success, `UserCanceled` when the platform detects that
+        /// the user closed the window or cancelled, and failure when the request is
+        /// invalid, another session is already in flight, the operation is canceled
+        /// programmatically, the platform is unsupported, or the native callback
+        /// cannot be processed. On Windows the SDK cannot detect that the user closed
+        /// the external browser, so the call keeps waiting; when the app cancels it,
+        /// the call fails with `HiveErrorCode.Cancelled`. Only one session may run at
+        /// a time: a concurrent call fails with `HiveErrorCode.FailedPrecondition`
+        /// without disturbing the active session.
         /// </summary>
         Task<ExternalUserAgentServiceOpenResult> OpenAsync(
             OpenRequest request,

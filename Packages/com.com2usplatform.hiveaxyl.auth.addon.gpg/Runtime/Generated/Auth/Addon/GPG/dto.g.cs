@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Auth.Addon.GPG
 {
     /// <summary>
-    /// Request for `IsAuthenticated`. Takes no parameters.
+    /// Request for `IsAuthenticatedAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class IsAuthenticatedRequest
@@ -60,7 +60,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
-    /// Success payload for `IsAuthenticated`. Empty — a successful result means the
+    /// Success payload for `IsAuthenticatedAsync`. Empty — a successful result means the
     /// player is authenticated, which carries no additional data.
     /// </summary>
     [Serializable]
@@ -103,7 +103,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
-    /// Request for `RequestServerSideAccess`.
+    /// Request for `RequestServerSideAccessAsync`.
     /// </summary>
     [Serializable]
     public partial class RequestServerSideAccessRequest
@@ -111,10 +111,9 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// <summary>
         /// Web application OAuth 2.0 client ID the backend uses to exchange the
         /// returned authorization code with Google's token endpoint. Issued in the
-        /// Google Cloud Console as an OAuth client of type "Web application". Must be
-        /// non-empty — an empty value is an API misuse and is rejected with
-        /// `ArgumentException` at the engine boundary before the call reaches the
-        /// native layer.
+        /// Google Cloud Console as an OAuth client of type "Web application". An
+        /// empty value is API misuse and is rejected at the engine boundary before
+        /// the call reaches the native layer.
         /// </summary>
         public string WebClientId { get; set; } = string.Empty;
 
@@ -168,17 +167,17 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
-    /// Success payload for `RequestServerSideAccess`.
+    /// Success payload for `RequestServerSideAccessAsync`.
     /// </summary>
     [Serializable]
     public partial class RequestServerSideAccessResponse
     {
         /// <summary>
         /// Short-lived server-side authorization code returned by
-        /// `requestServerSideAccess`. The app forwards it verbatim to its backend,
-        /// which exchanges it with Google's token endpoint for access and refresh
-        /// tokens. Single-use; its lifetime is governed by Google policy. Sensitive —
-        /// never log this value.
+        /// `requestServerSideAccess`, without transformation. The app forwards it
+        /// verbatim to its backend, which exchanges it with Google's token endpoint
+        /// for access and refresh tokens. Single-use; its lifetime is governed by
+        /// Google policy. Sensitive — never log this value.
         /// </summary>
         public string ServerAuthCode { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -221,7 +220,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
-    /// Request for `SignIn`. Takes no parameters.
+    /// Request for `SignInAsync`. Takes no parameters.
     /// </summary>
     [Serializable]
     public partial class SignInRequest
@@ -263,7 +262,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
-    /// Success payload for `SignIn`. Empty — a successful result means the player
+    /// Success payload for `SignInAsync`. Empty — a successful result means the player
     /// is authenticated, which carries no additional data.
     /// </summary>
     [Serializable]
@@ -306,10 +305,20 @@ namespace Hive.Axyl.Auth.Addon.GPG
     }
 
     /// <summary>
+    /// Play Games is not authenticated. The app should call `SignIn` and retry.
+    /// </summary>
+    public interface INotAuthenticatedOutcome
+    {
+        string Code => "not_authenticated";
+    }
+
+    /// <summary>
     /// `GamesSignInClient.isAuthenticated()` wrapper. Queries the current Play
     /// Games authentication state without showing any UI. Returns
     /// `NotAuthenticated` when the player is not signed in — it never triggers
-    /// the sign-in UI.
+    /// the sign-in UI. `NotAuthenticated` is a typed outcome, not a failure, so
+    /// the app can fall back to `SignIn` without treating it as an error.
+    /// Thread-safe and re-entrant.
     /// </summary>
     public abstract partial class GooglePlayGamesServiceIsAuthenticatedResult : AxylResultBase
     {
@@ -336,7 +345,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// Play Games is not authenticated. The app should call `SignIn` and retry.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>not_authenticated</c>.</remarks>
-        public sealed class NotAuthenticated : GooglePlayGamesServiceIsAuthenticatedResult
+        public sealed class NotAuthenticated : GooglePlayGamesServiceIsAuthenticatedResult, INotAuthenticatedOutcome
         {
             public NotAuthenticated(string? rawResponse = null)
                 : base(rawResponse)
@@ -385,7 +394,9 @@ namespace Hive.Axyl.Auth.Addon.GPG
     /// picker, or completes silently when the player already has a default Games
     /// account. Returns `UserCanceled` when the player dismisses the sign-in UI,
     /// and `NotAuthenticated` in the rare case the call succeeds but the player
-    /// is still not authenticated.
+    /// is still not authenticated. Thread-safe, but only one sign-in UI session
+    /// may be in flight: a second concurrent call fails with
+    /// `HiveErrorCode.FailedPrecondition`.
     /// </summary>
     public abstract partial class GooglePlayGamesServiceSignInResult : AxylResultBase
     {
@@ -424,7 +435,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// Play Games is not authenticated. The app should call `SignIn` and retry.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>not_authenticated</c>.</remarks>
-        public sealed class NotAuthenticated : GooglePlayGamesServiceSignInResult
+        public sealed class NotAuthenticated : GooglePlayGamesServiceSignInResult, INotAuthenticatedOutcome
         {
             public NotAuthenticated(string? rawResponse = null)
                 : base(rawResponse)
@@ -473,7 +484,8 @@ namespace Hive.Axyl.Auth.Addon.GPG
     /// two-argument overload only. Retrieves a server-side authorization code the
     /// app forwards to its backend for token exchange. Requires the player to be
     /// authenticated first; returns `NotAuthenticated` when that precondition is
-    /// unmet, in which case the app should call `SignIn` and retry.
+    /// unmet, in which case the app should call `SignIn` and retry. Shows no UI;
+    /// thread-safe and re-entrant.
     /// </summary>
     public abstract partial class GooglePlayGamesServiceRequestServerSideAccessResult : AxylResultBase
     {
@@ -500,7 +512,7 @@ namespace Hive.Axyl.Auth.Addon.GPG
         /// Play Games is not authenticated. The app should call `SignIn` and retry.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>not_authenticated</c>.</remarks>
-        public sealed class NotAuthenticated : GooglePlayGamesServiceRequestServerSideAccessResult
+        public sealed class NotAuthenticated : GooglePlayGamesServiceRequestServerSideAccessResult, INotAuthenticatedOutcome
         {
             public NotAuthenticated(string? rawResponse = null)
                 : base(rawResponse)

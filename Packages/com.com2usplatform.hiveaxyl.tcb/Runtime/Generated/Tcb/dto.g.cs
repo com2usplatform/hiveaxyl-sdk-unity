@@ -20,8 +20,14 @@ namespace Hive.Axyl.Tcb
     [Serializable]
     public partial class AxylResponseScfExecuteResponseDataResponseData
     {
+        /// <summary>
+        /// Identifier of the executed Cloud Function request
+        /// </summary>
         public string? RequestId { get; set; } = null;
 
+        /// <summary>
+        /// Result message of the Cloud Function execution
+        /// </summary>
         public string? ResultMsg { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -153,6 +159,41 @@ namespace Hive.Axyl.Tcb
 
     }
 
+    public interface IScfInvocationFailedOutcome
+    {
+        string Code => "scf_invocation_failed";
+    }
+
+    public interface IFunctionExecutionFailedOutcome
+    {
+        string Code => "function_execution_failed";
+    }
+
+    public interface IInvalidParameterOutcome
+    {
+        string Code => "invalid_parameter";
+    }
+
+    public interface ICredentialNotFoundOutcome
+    {
+        string Code => "credential_not_found";
+    }
+
+    public interface IInvalidFunctionParamOutcome
+    {
+        string Code => "invalid_function_param";
+    }
+
+    public interface IFunctionNotFoundOutcome
+    {
+        string Code => "function_not_found";
+    }
+
+    public interface IScfInvalidParameterOutcome
+    {
+        string Code => "scf_invalid_parameter";
+    }
+
     /// <summary>
     /// Execute a Cloud Function stored on TCB
     /// </summary>
@@ -178,7 +219,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>scf_invocation_failed</c>.</remarks>
-        public sealed class ScfInvocationFailed : TcbProcessGatewayRequestResult
+        public sealed class ScfInvocationFailed : TcbProcessGatewayRequestResult, IScfInvocationFailedOutcome
         {
             public ScfInvocationFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -187,7 +228,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>function_execution_failed</c>.</remarks>
-        public sealed class FunctionExecutionFailed : TcbProcessGatewayRequestResult
+        public sealed class FunctionExecutionFailed : TcbProcessGatewayRequestResult, IFunctionExecutionFailedOutcome
         {
             public FunctionExecutionFailed(string? rawResponse = null)
                 : base(rawResponse)
@@ -196,7 +237,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_parameter</c>.</remarks>
-        public sealed class InvalidParameter : TcbProcessGatewayRequestResult
+        public sealed class InvalidParameter : TcbProcessGatewayRequestResult, IInvalidParameterOutcome
         {
             public InvalidParameter(string? rawResponse = null)
                 : base(rawResponse)
@@ -205,7 +246,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>credential_not_found</c>.</remarks>
-        public sealed class CredentialNotFound : TcbProcessGatewayRequestResult
+        public sealed class CredentialNotFound : TcbProcessGatewayRequestResult, ICredentialNotFoundOutcome
         {
             public CredentialNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -214,7 +255,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_function_param</c>.</remarks>
-        public sealed class InvalidFunctionParam : TcbProcessGatewayRequestResult
+        public sealed class InvalidFunctionParam : TcbProcessGatewayRequestResult, IInvalidFunctionParamOutcome
         {
             public InvalidFunctionParam(string? rawResponse = null)
                 : base(rawResponse)
@@ -223,7 +264,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>function_not_found</c>.</remarks>
-        public sealed class FunctionNotFound : TcbProcessGatewayRequestResult
+        public sealed class FunctionNotFound : TcbProcessGatewayRequestResult, IFunctionNotFoundOutcome
         {
             public FunctionNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -232,7 +273,7 @@ namespace Hive.Axyl.Tcb
             }
         }
         /// <remarks>Maps to wire outcome code <c>scf_invalid_parameter</c>.</remarks>
-        public sealed class ScfInvalidParameter : TcbProcessGatewayRequestResult
+        public sealed class ScfInvalidParameter : TcbProcessGatewayRequestResult, IScfInvalidParameterOutcome
         {
             public ScfInvalidParameter(string? rawResponse = null)
                 : base(rawResponse)

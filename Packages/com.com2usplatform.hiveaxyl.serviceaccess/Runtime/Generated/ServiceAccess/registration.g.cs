@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.ServiceAccess
 {
     /// <summary>Registers the ServiceAccess capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class ServiceAccessRegistration
+    public static partial class ServiceAccessRegistration
     {
         /// <summary>Registers <see cref="IServiceAccessService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddServiceAccess(this IHiveBuilder builder)
         {
-            builder.Register<IServiceAccessService>(
-                r => new ServiceAccessService(r.Resolve<ITransport>(), "https://core-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddServiceAccess("https://core-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="IServiceAccessService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.ServiceAccess
         {
             builder.Register<IServiceAccessService>(
                 r => new ServiceAccessService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }

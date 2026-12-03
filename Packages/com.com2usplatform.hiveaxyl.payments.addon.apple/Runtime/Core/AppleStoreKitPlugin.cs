@@ -29,8 +29,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
         /// <summary>
         /// Creates an <see cref="AppleStoreKitPlugin"/> wired to the given
         /// <see cref="INativeBridge"/> for the <c>Transaction.updates</c> subscription.
-        /// Register via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddStoreKit())</c>
-        /// rather than constructing directly.
+        /// Only the generated <c>AddStoreKit</c> constructs it.
         /// </summary>
         /// <param name="nativeBridge">The SDK's native bridge.</param>
         // Design note: the generated AddStoreKit registration passes the bridge that
@@ -39,13 +38,13 @@ namespace Hive.Axyl.Payments.Addon.Apple
         // not-yet-committed static HiveCore. Resolving the bridge through
         // HiveCore.TryResolve here would get null inside the bootstrap closure and
         // silently never subscribe.
-        public AppleStoreKitPlugin(INativeBridge nativeBridge)
+        internal AppleStoreKitPlugin(INativeBridge nativeBridge)
             : this(new AppleStoreKitServiceBridge(), nativeBridge)
         {
             try
             {
-                // Register the native plugin so bridge calls reach it. Idempotent.
-                // Kept in the public constructor (not the injectable one below) so the
+                // Register the native plugin so bridge calls reach it.
+                // Kept in this constructor (not the injectable one below) so the
                 // injectable constructor never binds the native Register symbol; where
                 // the addon's native library is absent, calling it would throw
                 // DllNotFoundException.

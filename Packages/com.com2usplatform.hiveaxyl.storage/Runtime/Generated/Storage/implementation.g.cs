@@ -29,6 +29,8 @@ namespace Hive.Axyl.Storage
                 throw new ArgumentNullException(nameof(request));
             }
 
+            request.ThrowIfInvalid();
+
             var ct = context?.Token ?? default;
             if (ct.IsCancellationRequested)
             {
@@ -139,6 +141,8 @@ namespace Hive.Axyl.Storage
                 throw new ArgumentNullException(nameof(request));
             }
 
+            request.ThrowIfInvalid();
+
             var ct = context?.Token ?? default;
             if (ct.IsCancellationRequested)
             {
@@ -248,6 +252,8 @@ namespace Hive.Axyl.Storage
             {
                 throw new ArgumentNullException(nameof(request));
             }
+
+            request.ThrowIfInvalid();
 
             var ct = context?.Token ?? default;
             if (ct.IsCancellationRequested)
