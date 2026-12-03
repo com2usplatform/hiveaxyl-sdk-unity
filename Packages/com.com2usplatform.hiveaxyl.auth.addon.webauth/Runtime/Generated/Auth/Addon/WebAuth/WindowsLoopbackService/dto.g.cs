@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Auth.Addon.WebAuth
 {
     /// <summary>
-    /// Request for `AllocateLoopbackRedirectUri`.
+    /// Request for `AllocateLoopbackRedirectUriAsync`.
     /// </summary>
     [Serializable]
     public partial class AllocateLoopbackRedirectUriRequest
@@ -69,7 +69,7 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     }
 
     /// <summary>
-    /// Success payload for `AllocateLoopbackRedirectUri`.
+    /// Success payload for `AllocateLoopbackRedirectUriAsync`.
     /// </summary>
     [Serializable]
     public partial class AllocateLoopbackRedirectUriResponse
@@ -77,8 +77,8 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
         /// <summary>
         /// Reserved loopback redirect URI, for example
         /// `http://127.0.0.1:54321/hive-auth/callback`. The App embeds this verbatim
-        /// as the OAuth redirect URI and passes the same value to
-        /// `IExternalUserAgent.OpenAsync` so the reserved listener is reused.
+        /// as the OAuth redirect URI and passes the same value as the redirect URI
+        /// of the external user-agent session, so the reserved listener is reused.
         /// </summary>
         public string RedirectUri { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -123,10 +123,11 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     /// <summary>
     /// Reserves an ephemeral loopback port and pre-binds an HTTP listener, then
     /// returns the redirect URI to embed in the authorization URL. Calling this
-    /// again before `IExternalUserAgent.OpenAsync` releases the previous listener
-    /// and allocates a new port, invalidating the prior URI. Fails when no
-    /// loopback port can be bound, local binding is blocked, or `PathPrefix` is
-    /// malformed.
+    /// again before the external user-agent session opens releases the previous
+    /// listener and allocates a new port, invalidating the prior URI. Fails with
+    /// `HiveErrorCode.ResourceExhausted` when no loopback port can be bound,
+    /// `HiveErrorCode.Unavailable` when local binding is blocked, and
+    /// `HiveErrorCode.InvalidArgument` when the path prefix is malformed.
     /// </summary>
     public abstract partial class WindowsLoopbackServiceAllocateLoopbackRedirectUriResult : AxylResultBase
     {

@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Auth
 {
     /// <summary>Registers the Auth capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class AuthRegistration
+    public static partial class AuthRegistration
     {
         /// <summary>Registers <see cref="IAuthService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddAuth(this IHiveBuilder builder)
         {
-            builder.Register<IAuthService>(
-                r => new AuthService(r.Resolve<ITransport>(), "https://core-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddAuth("https://core-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="IAuthService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.Auth
         {
             builder.Register<IAuthService>(
                 r => new AuthService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }

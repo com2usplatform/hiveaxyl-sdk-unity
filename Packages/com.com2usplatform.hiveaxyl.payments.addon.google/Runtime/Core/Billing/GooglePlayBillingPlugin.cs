@@ -23,14 +23,13 @@ namespace Hive.Axyl.Payments.Addon.Google
     /// the <see cref="PurchasesUpdated"/> / <see cref="BillingServiceDisconnected"/>
     /// C# events.
     /// <para>
-    /// Construction registers the native plugin with the dispatcher via the generated
-    /// <see cref="GooglePlayBillingService.Register"/> and takes
+    /// Construction registers the native plugin with the dispatcher and takes
     /// <see cref="INativeBridge"/> by injection — the generated <c>AddPlayBilling</c>
     /// registration resolves it from the registry and passes it in — to wire the
-    /// native event subscriptions. Register the port via
+    /// native event subscriptions. Register the Plugin via
     /// <c>HiveBootstrap.Initialize(config, b =&gt; b.AddPlayBilling())</c> and resolve
     /// <see cref="IGooglePlayBillingPlugin"/>. In the Editor and on non-Android build
-    /// targets the port stays unregistered, so <c>HiveCore.Resolve</c> throws
+    /// targets the Plugin stays unregistered, so <c>HiveCore.Resolve</c> throws
     /// <see cref="RegistrationNotFoundException"/>.
     /// </para>
     /// <para>
@@ -62,17 +61,15 @@ namespace Hive.Axyl.Payments.Addon.Google
         /// Production constructor. Registers the native plugin with the dispatcher
         /// (generated <see cref="GooglePlayBillingService.Register"/>), dispatches
         /// through a fresh generated bridge, and subscribes to the native events via
-        /// the given <see cref="INativeBridge"/>.
-        /// Register via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddPlayBilling())</c>
-        /// rather than constructing directly.
-        /// Idempotent on the native side — safe to construct repeatedly.
+        /// the given <see cref="INativeBridge"/>. Only the generated
+        /// <c>AddPlayBilling</c> constructs it.
         /// </summary>
         /// <param name="nativeBridge">The SDK's native bridge.</param>
         // Design note: the generated AddPlayBilling registration passes the bridge that
         // the factory resolves (r.Resolve<INativeBridge>()) eagerly at Register time
         // from the in-progress registry, so construction never touches the
         // not-yet-committed static HiveCore.
-        public GooglePlayBillingPlugin(INativeBridge nativeBridge)
+        internal GooglePlayBillingPlugin(INativeBridge nativeBridge)
             : this(new GooglePlayBillingServiceBridge(), nativeBridge)
         {
             try
@@ -117,30 +114,31 @@ namespace Hive.Axyl.Payments.Addon.Google
         }
 
         /// <inheritdoc />
-        public Task<GooglePlayBillingServiceStartConnectionResult> StartConnectionAsync(CancellationToken ct = default)
-            => m_bridge.StartConnectionAsync(new StartConnectionRequest(), Context(ct));
+        public Task<GooglePlayBillingServiceStartConnectionResult> StartConnectionAsync(
+            StartConnectionRequest request, CancellationToken ct = default)
+            => m_bridge.StartConnectionAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<GooglePlayBillingServiceEndConnectionResult> EndConnectionAsync(CancellationToken ct = default)
-            => m_bridge.EndConnectionAsync(new EndConnectionRequest(), Context(ct));
+        public Task<GooglePlayBillingServiceEndConnectionResult> EndConnectionAsync(
+            EndConnectionRequest request, CancellationToken ct = default)
+            => m_bridge.EndConnectionAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<GooglePlayBillingServiceQueryProductDetailsResult> QueryProductDetailsAsync(
-            IReadOnlyList<string> productIds,
-            ProductType productType,
+            QueryProductDetailsRequest request,
             CancellationToken ct = default)
         {
+            Required(request);
+
             // Fail fast: argument validation throws rather than returning a
             // Result, so a build-time misuse surfaces immediately and no bridge
             // dispatch occurs.
-            if (productIds == null || productIds.Count == 0)
+            if (request.ProductIds == null || request.ProductIds.Count == 0)
             {
-                throw new ArgumentException("productIds must not be null or empty.", nameof(productIds));
+                throw new ArgumentException("request.ProductIds must not be null or empty.", nameof(request));
             }
 
-            return m_bridge.QueryProductDetailsAsync(
-                new QueryProductDetailsRequest { ProductIds = productIds, ProductType = productType },
-                Context(ct));
+            return m_bridge.QueryProductDetailsAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
@@ -148,10 +146,7 @@ namespace Hive.Axyl.Payments.Addon.Google
             LaunchBillingFlowRequest request,
             CancellationToken ct = default)
         {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
+            Required(request);
 
             // Fail fast: BillingFlowParams requires at least one product (proto
             // "At least one entry required"). Guard at the engine boundary so an empty
@@ -166,36 +161,38 @@ namespace Hive.Axyl.Payments.Addon.Google
 
         /// <inheritdoc />
         public Task<GooglePlayBillingServiceQueryPurchasesResult> QueryPurchasesAsync(
-            ProductType productType,
+            QueryPurchasesRequest request,
             CancellationToken ct = default)
-            => m_bridge.QueryPurchasesAsync(new QueryPurchasesRequest { ProductType = productType }, Context(ct));
+            => m_bridge.QueryPurchasesAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<GooglePlayBillingServiceAcknowledgePurchaseResult> AcknowledgePurchaseAsync(
-            string purchaseToken,
+            AcknowledgePurchaseRequest request,
             CancellationToken ct = default)
         {
-            if (string.IsNullOrEmpty(purchaseToken))
+            Required(request);
+
+            if (string.IsNullOrEmpty(request.PurchaseToken))
             {
-                throw new ArgumentException("purchaseToken must not be null or empty.", nameof(purchaseToken));
+                throw new ArgumentException("request.PurchaseToken must not be null or empty.", nameof(request));
             }
 
-            return m_bridge.AcknowledgePurchaseAsync(
-                new AcknowledgePurchaseRequest { PurchaseToken = purchaseToken },
-                Context(ct));
+            return m_bridge.AcknowledgePurchaseAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<GooglePlayBillingServiceConsumeResult> ConsumeAsync(
-            string purchaseToken,
+            ConsumeRequest request,
             CancellationToken ct = default)
         {
-            if (string.IsNullOrEmpty(purchaseToken))
+            Required(request);
+
+            if (string.IsNullOrEmpty(request.PurchaseToken))
             {
-                throw new ArgumentException("purchaseToken must not be null or empty.", nameof(purchaseToken));
+                throw new ArgumentException("request.PurchaseToken must not be null or empty.", nameof(request));
             }
 
-            return m_bridge.ConsumeAsync(new ConsumeRequest { PurchaseToken = purchaseToken }, Context(ct));
+            return m_bridge.ConsumeAsync(request, Context(ct));
         }
 
         public void Dispose()
@@ -211,6 +208,9 @@ namespace Hive.Axyl.Payments.Addon.Google
 
         private static BridgeCallContext Context(CancellationToken ct)
             => new BridgeCallContext { Token = ct };
+
+        private static T Required<T>(T request) where T : class
+            => request ?? throw new ArgumentNullException(nameof(request));
 
         private void OnNativePurchasesUpdated(string json)
         {

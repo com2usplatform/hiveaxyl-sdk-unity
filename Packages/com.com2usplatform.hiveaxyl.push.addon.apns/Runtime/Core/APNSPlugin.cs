@@ -1,7 +1,6 @@
 // Copyright (c) Com2uS Platform Corp. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Hive.Axyl.Core;
@@ -21,10 +20,10 @@ namespace Hive.Axyl.Push.Addon.APNS
     /// <para>
     /// The plugin takes its <see cref="INativeBridge"/> by injection — the generated
     /// <c>AddAPNS</c> registration resolves it from the registry and passes it in —
-    /// and uses it to wire the native event subscriptions. Register the port via
+    /// and uses it to wire the native event subscriptions. Register the Plugin via
     /// <c>HiveBootstrap.Initialize(config, b =&gt; b.AddAPNS())</c> and resolve
     /// <see cref="IAPNSPlugin"/>. In the Editor and on build targets other than iOS
-    /// and macOS the port stays unregistered, so <c>HiveCore.Resolve</c> throws
+    /// and macOS the Plugin stays unregistered, so <c>HiveCore.Resolve</c> throws
     /// <see cref="RegistrationNotFoundException"/>.
     /// </para>
     /// <para>
@@ -71,21 +70,20 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// <summary>
         /// Creates an <see cref="APNSPlugin"/> wired to the given
         /// <see cref="INativeBridge"/> for its native event subscriptions.
-        /// Register via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddAPNS())</c>
-        /// rather than constructing directly.
+        /// Only the generated <c>AddAPNS</c> constructs it.
         /// </summary>
         /// <param name="nativeBridge">The SDK's native bridge.</param>
         // Design note: the generated AddAPNS registration passes the bridge that the
         // factory resolves (r.Resolve<INativeBridge>()) eagerly at Register time from
         // the in-progress registry, so construction never touches the not-yet-committed
         // static HiveCore.
-        public APNSPlugin(INativeBridge nativeBridge)
+        internal APNSPlugin(INativeBridge nativeBridge)
             : this(new ApnsServiceBridge(), nativeBridge)
         {
             try
             {
                 // Register the native APNs plugin with the dispatcher so bridge
-                // calls reach it. Idempotent — safe to construct repeatedly.
+                // calls reach it.
                 ApnsService.Register();
             }
             catch (Exception)
@@ -129,7 +127,12 @@ namespace Hive.Axyl.Push.Addon.APNS
         }
 
         /// <inheritdoc />
-        public async Task<ApnsServiceGetTokenResult> GetTokenAsync(CancellationToken ct = default)
+        public Task<ApnsServiceGetTokenResult> GetTokenAsync(
+            APNSServiceGetTokenRequest request, CancellationToken ct = default)
+            => GetTokenCoreAsync(Required(request), ct);
+
+        private async Task<ApnsServiceGetTokenResult> GetTokenCoreAsync(
+            APNSServiceGetTokenRequest request, CancellationToken ct)
         {
             // Arm the pending correlation before triggering registration so a fast
             // OnTokenRefreshed cannot arrive before we are listening.
@@ -147,7 +150,7 @@ namespace Hive.Axyl.Push.Addon.APNS
             try
             {
                 trigger = await m_bridge
-                    .GetTokenAsync(new APNSServiceGetTokenRequest(), Context(ct))
+                    .GetTokenAsync(request, Context(ct))
                     .ConfigureAwait(false);
             }
             catch
@@ -185,124 +188,115 @@ namespace Hive.Axyl.Push.Addon.APNS
         }
 
         /// <inheritdoc />
-        public Task<ApnsServiceGetProviderEnvironmentResult> GetProviderEnvironmentAsync(CancellationToken ct = default)
-            => m_bridge.GetProviderEnvironmentAsync(new APNSServiceGetProviderEnvironmentRequest(), Context(ct));
+        public Task<ApnsServiceGetProviderEnvironmentResult> GetProviderEnvironmentAsync(
+            APNSServiceGetProviderEnvironmentRequest request, CancellationToken ct = default)
+            => m_bridge.GetProviderEnvironmentAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<ApnsServiceGetColdStartNotificationResult> GetColdStartNotificationAsync(CancellationToken ct = default)
-            => m_bridge.GetColdStartNotificationAsync(new APNSServiceGetColdStartNotificationRequest(), Context(ct));
+        public Task<ApnsServiceGetColdStartNotificationResult> GetColdStartNotificationAsync(
+            APNSServiceGetColdStartNotificationRequest request, CancellationToken ct = default)
+            => m_bridge.GetColdStartNotificationAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<ApnsServiceRequestAuthorizationResult> RequestAuthorizationAsync(
-            IReadOnlyList<UNAuthorizationOption> options,
+            APNSServiceRequestAuthorizationRequest request,
             CancellationToken ct = default)
         {
-            if (options == null)
+            Required(request);
+            if (request.Options == null)
             {
-                throw new ArgumentNullException(nameof(options));
+                throw new ArgumentNullException(nameof(request), "request.Options must not be null.");
             }
 
-            return m_bridge.RequestAuthorizationAsync(
-                new APNSServiceRequestAuthorizationRequest { Options = options },
-                Context(ct));
+            return m_bridge.RequestAuthorizationAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<ApnsServiceSetBadgeCountResult> SetBadgeCountAsync(
-            int count, CancellationToken ct = default)
-            => m_bridge.SetBadgeCountAsync(
-                new APNSServiceSetBadgeCountRequest { Count = count }, Context(ct));
+            APNSServiceSetBadgeCountRequest request, CancellationToken ct = default)
+            => m_bridge.SetBadgeCountAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<ApnsServiceGetNotificationSettingsResult> GetNotificationSettingsAsync(CancellationToken ct = default)
-            => m_bridge.GetNotificationSettingsAsync(new APNSServiceGetNotificationSettingsRequest(), Context(ct));
+        public Task<ApnsServiceGetNotificationSettingsResult> GetNotificationSettingsAsync(
+            APNSServiceGetNotificationSettingsRequest request, CancellationToken ct = default)
+            => m_bridge.GetNotificationSettingsAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
         public Task<ApnsServiceNotifyDidRegisterForRemoteNotificationsResult> NotifyDidRegisterForRemoteNotificationsAsync(
-            byte[] deviceToken,
+            APNSServiceNotifyDidRegisterForRemoteNotificationsRequest request,
             CancellationToken ct = default)
         {
-            if (deviceToken == null)
+            Required(request);
+            if (request.DeviceToken == null)
             {
-                throw new ArgumentNullException(nameof(deviceToken));
+                throw new ArgumentNullException(nameof(request), "request.DeviceToken must not be null.");
             }
 
-            return m_bridge.NotifyDidRegisterForRemoteNotificationsAsync(
-                new APNSServiceNotifyDidRegisterForRemoteNotificationsRequest { DeviceToken = deviceToken },
-                Context(ct));
+            return m_bridge.NotifyDidRegisterForRemoteNotificationsAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<ApnsServiceNotifyDidFailToRegisterResult> NotifyDidFailToRegisterAsync(
-            string errorDescription,
+            APNSServiceNotifyDidFailToRegisterRequest request,
             CancellationToken ct = default)
         {
-            if (errorDescription == null)
+            Required(request);
+            if (request.ErrorDescription == null)
             {
-                throw new ArgumentNullException(nameof(errorDescription));
+                throw new ArgumentNullException(nameof(request), "request.ErrorDescription must not be null.");
             }
 
             // A registration failure fails any pending GetTokenAsync.
-            FailPendingToken(errorDescription);
+            FailPendingToken(request.ErrorDescription);
 
-            return m_bridge.NotifyDidFailToRegisterAsync(
-                new APNSServiceNotifyDidFailToRegisterRequest { ErrorDescription = errorDescription },
-                Context(ct));
+            return m_bridge.NotifyDidFailToRegisterAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<ApnsServiceNotifyWillPresentNotificationResult> NotifyWillPresentNotificationAsync(
-            ApnsNotification notification,
+            APNSServiceNotifyWillPresentNotificationRequest request,
             CancellationToken ct = default)
         {
-            if (notification == null)
+            Required(request);
+            if (request.Notification == null)
             {
-                throw new ArgumentNullException(nameof(notification));
+                throw new ArgumentNullException(nameof(request), "request.Notification must not be null.");
             }
 
-            return m_bridge.NotifyWillPresentNotificationAsync(
-                new APNSServiceNotifyWillPresentNotificationRequest { Notification = notification },
-                Context(ct));
+            return m_bridge.NotifyWillPresentNotificationAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<ApnsServiceNotifyDidReceiveResponseResult> NotifyDidReceiveResponseAsync(
-            ApnsNotification notification,
-            string actionIdentifier,
+            APNSServiceNotifyDidReceiveResponseRequest request,
             CancellationToken ct = default)
         {
-            if (notification == null)
+            Required(request);
+            if (request.Notification == null)
             {
-                throw new ArgumentNullException(nameof(notification));
+                throw new ArgumentNullException(nameof(request), "request.Notification must not be null.");
             }
 
-            if (actionIdentifier == null)
+            if (request.ActionIdentifier == null)
             {
-                throw new ArgumentNullException(nameof(actionIdentifier));
+                throw new ArgumentNullException(nameof(request), "request.ActionIdentifier must not be null.");
             }
 
-            return m_bridge.NotifyDidReceiveResponseAsync(
-                new APNSServiceNotifyDidReceiveResponseRequest
-                {
-                    Notification = notification,
-                    ActionIdentifier = actionIdentifier,
-                },
-                Context(ct));
+            return m_bridge.NotifyDidReceiveResponseAsync(request, Context(ct));
         }
 
         /// <inheritdoc />
         public Task<ApnsServiceNotifyColdStartNotificationResult> NotifyColdStartNotificationAsync(
-            string userInfoJson,
+            APNSServiceNotifyColdStartNotificationRequest request,
             CancellationToken ct = default)
         {
-            if (userInfoJson == null)
+            Required(request);
+            if (request.UserInfoJson == null)
             {
-                throw new ArgumentNullException(nameof(userInfoJson));
+                throw new ArgumentNullException(nameof(request), "request.UserInfoJson must not be null.");
             }
 
-            return m_bridge.NotifyColdStartNotificationAsync(
-                new APNSServiceNotifyColdStartNotificationRequest { UserInfoJson = userInfoJson },
-                Context(ct));
+            return m_bridge.NotifyColdStartNotificationAsync(request, Context(ct));
         }
 
         public void Dispose()
@@ -322,6 +316,9 @@ namespace Hive.Axyl.Push.Addon.APNS
 
         private static BridgeCallContext Context(CancellationToken ct)
             => new BridgeCallContext { Token = ct };
+
+        private static T Required<T>(T request) where T : class
+            => request ?? throw new ArgumentNullException(nameof(request));
 
         private void OnNativeTokenRefreshed(string json)
         {

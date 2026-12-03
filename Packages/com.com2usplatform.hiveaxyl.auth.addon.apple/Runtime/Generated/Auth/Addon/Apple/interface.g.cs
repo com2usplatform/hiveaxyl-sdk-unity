@@ -19,15 +19,15 @@ namespace Hive.Axyl.Auth.Addon.Apple
     /// and `ASAuthorizationAppleIDProvider` to run the native sign-in flow on
     /// iOS/macOS and return the resulting Apple credential for provider login.
     /// </summary>
-    public partial interface IAppleSignInServiceBridge
+    internal partial interface IAppleSignInServiceBridge
     {
         /// <summary>
-        /// ASAuthorizationController + ASAuthorizationAppleIDProvider wrapper. Drives
-        /// the native Apple Sign-In flow on iOS/macOS and returns the raw
-        /// ASAuthorizationAppleIDCredential fields (userIdentifier, identityToken,
-        /// authorizationCode, email, fullName, realUserStatus). The result is
-        /// Success, UserCanceled (the user dismissed the Apple dialog), Failure, or
-        /// UnknownOutcome.
+        /// `ASAuthorizationController` and `ASAuthorizationAppleIDProvider` wrapper.
+        /// Drives the native Apple Sign-In flow on iOS/macOS and returns the raw
+        /// `ASAuthorizationAppleIDCredential` fields (`userIdentifier`,
+        /// `identityToken`, `authorizationCode`, `email`, `fullName`,
+        /// `realUserStatus`). The result is Success, UserCanceled (the user dismissed
+        /// the Apple dialog), Failure, or UnknownOutcome.
         /// </summary>
         Task<AppleSignInServiceLoginResult> LoginAsync(
             AppleSignInServiceLoginRequest request,

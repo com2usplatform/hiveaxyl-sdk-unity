@@ -20,12 +20,21 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     /// every requested credential option in one system picker and returns the
     /// credential the player selects. Android only.
     /// </summary>
-    public partial interface IAndroidCredentialManagerServiceBridge
+    internal partial interface IAndroidCredentialManagerServiceBridge
     {
         /// <summary>
-        /// Single entry point. The App passes every CredentialOption it wants
-        /// to offer through LoginRequest.options; Credential Manager presents
-        /// them in one unified picker.
+        /// `CredentialManager.getCredential()` wrapper and the addon's single entry
+        /// point. The App passes every `CredentialOption` it wants to offer through
+        /// `options`; Credential Manager presents them in one unified picker and
+        /// returns the credential the player selects. The player dismissing the
+        /// picker returns `UserCanceled`, and no matching credential on the device
+        /// returns `NoCredentials`; both are typed outcomes, not failures. A cancelled
+        /// call is a failure, never a typed outcome. Every result, success included,
+        /// keeps the raw native response body. On success that body is the whole
+        /// credential: the id token, plus the account email as `id` and, when the
+        /// token carries an `email` claim, again as `email`. A successful result's
+        /// raw response body must never be written to a log, a crash reporter, or an
+        /// analytics event.
         /// </summary>
         Task<AndroidCredentialManagerServiceLoginResult> LoginAsync(
             LoginRequest request,

@@ -21,25 +21,33 @@ namespace Hive.Axyl.Auth
     /// authorization_code grant request body. PKCE-based user token issuance.
     /// </summary>
     [Serializable]
-    public partial class AuthorizationCodeTokenRequest : TokenRequest
+    public sealed partial class AuthorizationCodeTokenRequest : TokenRequest
     {
         /// <summary>
         /// Token grant type (fixed value).
+        ///
+        /// Server API constraints: always `authorization_code` (`const: authorization_code`).
         /// </summary>
-        public string GrantType { get; set; } = "authorization_code";
+        public override string GrantType => "authorization_code";
 
         /// <summary>
         /// OAuth client identifier.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// AES-256-CBC encrypted Authorization Code. (The authorizationCode value from an auth-api login response.)
+        ///
+        /// Server API constraints: at most 512 characters (`maxLength: 512`).
         /// </summary>
         public string AuthorizationCode { get; set; } = string.Empty;
 
         /// <summary>
         /// PKCE codeVerifier (RFC 7636 §4.1 unreserved charset). The original value the codeChallenge was derived from when the authorizationCode was issued.
+        ///
+        /// Server API constraints: at least 43 characters, at most 128 characters, regular expression `^[A-Za-z0-9\-._~]+$` (`minLength: 43`, `maxLength: 128`, `pattern: ^[A-Za-z0-9\-._~]+$`).
         /// </summary>
         public string CodeVerifier { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -64,8 +72,7 @@ namespace Hive.Axyl.Auth
             var o = new AuthorizationCodeTokenRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("grantType")) { r.Read(); o.GrantType = r.ReadString(); }
-                else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
+                if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("authorizationCode")) { r.Read(); o.AuthorizationCode = r.ReadString(); }
                 else if (r.TokenEquals("codeVerifier")) { r.Read(); o.CodeVerifier = r.ReadString(); }
                 else { r.Read(); r.Skip(); }
@@ -84,23 +91,32 @@ namespace Hive.Axyl.Auth
     }
 
     /// <summary>
-    /// refresh_token grant request body. Re-issues tokens from a refresh token.
+    /// refresh_token grant request body. Re-issues from a refresh token.
+    /// - Single-use. The refreshToken used for the refresh is invalidated at once and a new refreshToken is issued alongside,
+    ///   so the response's refreshToken has to replace what you stored for the next refresh to succeed.
+    /// - Every validation failure is invalid_grant_refresh_token whatever the reason (expired, tampered with, already used). The action needed is to log in again.
     /// </summary>
     [Serializable]
-    public partial class RefreshTokenTokenRequest : TokenRequest
+    public sealed partial class RefreshTokenTokenRequest : TokenRequest
     {
         /// <summary>
         /// Token grant type (fixed value).
+        ///
+        /// Server API constraints: always `refresh_token` (`const: refresh_token`).
         /// </summary>
-        public string GrantType { get; set; } = "refresh_token";
+        public override string GrantType => "refresh_token";
 
         /// <summary>
         /// OAuth client identifier.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
         /// </summary>
         public string ClientId { get; set; } = string.Empty;
 
         /// <summary>
         /// RS256 JWT refresh token. Must be the most recently issued one -- an earlier value is already invalid.
+        ///
+        /// Server API constraints: at most 2048 characters (`maxLength: 2048`).
         /// </summary>
         public string RefreshToken { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -123,8 +139,7 @@ namespace Hive.Axyl.Auth
             var o = new RefreshTokenTokenRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("grantType")) { r.Read(); o.GrantType = r.ReadString(); }
-                else if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
+                if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
                 else if (r.TokenEquals("refreshToken")) { r.Read(); o.RefreshToken = r.ReadString(); }
                 else { r.Read(); r.Skip(); }
             }
@@ -142,13 +157,173 @@ namespace Hive.Axyl.Auth
     }
 
     /// <summary>
-    /// Token issuance request body. The variant is selected by `grantType`.
-    /// - `authorization_code`: PKCE-based user token issuance
-    /// - `refresh_token`: re-issue from a refresh token
+    /// Request body carrying the clientId used when refreshing the web page's tokens.
+    /// </summary>
+    [Serializable]
+    public partial class TicketIssueRequest
+    {
+        /// <summary>
+        /// The same clientId used for login (token issuance). It is used when refreshing the web page's tokens.
+        ///
+        /// Server API constraints: at most 32 characters (`maxLength: 32`).
+        /// </summary>
+        public string ClientId { get; set; } = string.Empty;
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("clientId");
+            w.WriteValue(ClientId);
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static TicketIssueRequest FromJson(IJsonReader r)
+        {
+            var o = new TicketIssueRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                if (r.TokenEquals("clientId")) { r.Read(); o.ClientId = r.ReadString(); }
+                else { r.Read(); r.Skip(); }
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static TicketIssueRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    [Serializable]
+    public partial class TicketIssueResponseData
+    {
+        /// <summary>
+        /// Single-use ticket (36-character UUID). Append it to the web page URL as is, as `ticket=&lt;ticket&gt;` (no encoding needed).
+        ///
+        /// Server API constraints: at most 36 characters (`maxLength: 36`).
+        /// </summary>
+        public string Ticket { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Seconds left until the ticket expires (1-60). The web page has to be opened and the exchange finished within this time.
+        /// A newly issued ticket gives 60; a still-pending ticket handed back gives the seconds it has left.
+        ///
+        /// Server API constraints: at least 1, at most 60 (`minimum: 1`, `maximum: 60`).
+        /// </summary>
+        public long ExpiresIn { get; set; } = 0;
+
+        public string? Meta { get; set; } = null;
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("data");
+            w.WriteStartObject();
+            w.WritePropertyName("ticket");
+            w.WriteValue(Ticket);
+            w.WritePropertyName("expiresIn");
+            w.WriteValue((long)ExpiresIn);
+            w.WriteEndObject();
+            w.WritePropertyName("meta");
+            if (Meta == null) { w.WriteNull(); } else { w.WriteRaw(Meta); }
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static TicketIssueResponseData FromJson(IJsonReader r)
+        {
+            var o = new TicketIssueResponseData();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                if (r.TokenEquals("data"))
+                {
+                    r.Read();
+                    if (r.TokenType == JsonTokenType.StartObject)
+                    {
+                        while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+                        {
+                            if (r.TokenEquals("ticket")) { r.Read(); o.Ticket = r.ReadString(); }
+                            else if (r.TokenEquals("expiresIn")) { r.Read(); o.ExpiresIn = r.ReadInt64(); }
+                            else { r.Read(); r.Skip(); }
+                        }
+                    }
+                    else { r.Skip(); }
+                }
+                else if (r.TokenEquals("meta")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Meta = r.ReadRaw(); } }
+                else { r.Read(); r.Skip(); }
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static TicketIssueResponseData FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    /// <summary>
+    /// Token issuance request body. The variant is selected by `grantType`. What each variant means and does is described on its request schema.
     /// </summary>
     [Serializable]
     public abstract partial class TokenRequest
     {
+        private protected TokenRequest()
+        {
+        }
+
+        /// <summary>The <c>grantType</c> value that selects the variant.</summary>
+        public abstract string GrantType { get; }
+
+        /// <summary>
+        /// A variant this SDK version does not know. It keeps the whole object as
+        /// received and writes it back unchanged.
+        /// </summary>
+        public sealed class Unknown : TokenRequest
+        {
+            internal Unknown(string grantType, string rawJson)
+            {
+                GrantType = grantType;
+                RawJson = rawJson;
+            }
+
+            /// <inheritdoc />
+            public override string GrantType { get; }
+
+            /// <summary>The object as received.</summary>
+            public string RawJson { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteRaw(RawJson);
+            }
+        }
+
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public abstract void WriteTo(IJsonWriter w);
 
@@ -169,14 +344,15 @@ namespace Hive.Axyl.Auth
             string? __disc = null;
             while (__probe.Read() && __probe.TokenType != JsonTokenType.EndObject)
             {
-                if (__probe.TokenEquals("grantType")) { __probe.Read(); __disc = __probe.TokenType == JsonTokenType.Null ? null : __probe.ReadString(); }
+                if (__probe.TokenEquals("grantType")) { __probe.Read(); if (__probe.TokenType != JsonTokenType.String) { throw new System.FormatException("TokenRequest.grantType must be a string."); } __disc = __probe.ReadString(); }
                 else { __probe.Read(); __probe.Skip(); }
             }
             switch (__disc)
             {
+                case null: throw new System.FormatException("TokenRequest.grantType is missing.");
                 case "authorization_code": return AuthorizationCodeTokenRequest.FromJsonString(__raw);
                 case "refresh_token": return RefreshTokenTokenRequest.FromJsonString(__raw);
-                default: throw new System.FormatException($"Unknown grantType discriminator '{__disc}' for TokenRequest.");
+                default: return new Unknown(__disc, __raw);
             }
         }
 
@@ -193,10 +369,21 @@ namespace Hive.Axyl.Auth
     [Serializable]
     public partial class TokenResponseData
     {
+        /// <summary>
+        /// Issued JWT access token (RS256)
+        /// </summary>
         public string AccessToken { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Issued JWT refresh token (RS256).
+        /// Carries a value only for the login variants (`authorization_code`, `refresh_token`); every other variant answers `null`.
+        /// </summary>
         public string? RefreshToken { get; set; } = null;
 
+        /// <summary>
+        /// Seconds remaining until the access token expires. A value relative to the issuance time, corresponding to RFC 6749 §5.1 `expires_in`.
+        /// It does not cover refresh token expiry.
+        /// </summary>
         public long ExpiresIn { get; set; } = 0;
 
         public string? Meta { get; set; } = null;
@@ -263,6 +450,46 @@ namespace Hive.Axyl.Auth
 
     }
 
+    public interface IInvalidClientOutcome
+    {
+        string Code => "invalid_client";
+    }
+
+    public interface IUnsupportedGrantTypeOutcome
+    {
+        string Code => "unsupported_grant_type";
+    }
+
+    public interface IInvalidGrantOutcome
+    {
+        string Code => "invalid_grant";
+    }
+
+    public interface IInvalidGrantExpiredOutcome
+    {
+        string Code => "invalid_grant_expired";
+    }
+
+    public interface IInvalidGrantCodeChallengeOutcome
+    {
+        string Code => "invalid_grant_code_challenge";
+    }
+
+    public interface IInvalidGrantRefreshTokenOutcome
+    {
+        string Code => "invalid_grant_refresh_token";
+    }
+
+    public interface IInvalidTokenOutcome
+    {
+        string Code => "invalid_token";
+    }
+
+    public interface ITicketUnavailableOutcome
+    {
+        string Code => "ticket_unavailable";
+    }
+
     /// <summary>
     /// Issue token
     /// </summary>
@@ -288,7 +515,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_client</c>.</remarks>
-        public sealed class InvalidClient : TokenIssueTokenResult
+        public sealed class InvalidClient : TokenIssueTokenResult, IInvalidClientOutcome
         {
             public InvalidClient(string? rawResponse = null)
                 : base(rawResponse)
@@ -297,7 +524,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>unsupported_grant_type</c>.</remarks>
-        public sealed class UnsupportedGrantType : TokenIssueTokenResult
+        public sealed class UnsupportedGrantType : TokenIssueTokenResult, IUnsupportedGrantTypeOutcome
         {
             public UnsupportedGrantType(string? rawResponse = null)
                 : base(rawResponse)
@@ -306,7 +533,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant</c>.</remarks>
-        public sealed class InvalidGrant : TokenIssueTokenResult
+        public sealed class InvalidGrant : TokenIssueTokenResult, IInvalidGrantOutcome
         {
             public InvalidGrant(string? rawResponse = null)
                 : base(rawResponse)
@@ -315,7 +542,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_expired</c>.</remarks>
-        public sealed class InvalidGrantExpired : TokenIssueTokenResult
+        public sealed class InvalidGrantExpired : TokenIssueTokenResult, IInvalidGrantExpiredOutcome
         {
             public InvalidGrantExpired(string? rawResponse = null)
                 : base(rawResponse)
@@ -324,7 +551,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_code_challenge</c>.</remarks>
-        public sealed class InvalidGrantCodeChallenge : TokenIssueTokenResult
+        public sealed class InvalidGrantCodeChallenge : TokenIssueTokenResult, IInvalidGrantCodeChallengeOutcome
         {
             public InvalidGrantCodeChallenge(string? rawResponse = null)
                 : base(rawResponse)
@@ -333,7 +560,7 @@ namespace Hive.Axyl.Auth
             }
         }
         /// <remarks>Maps to wire outcome code <c>invalid_grant_refresh_token</c>.</remarks>
-        public sealed class InvalidGrantRefreshToken : TokenIssueTokenResult
+        public sealed class InvalidGrantRefreshToken : TokenIssueTokenResult, IInvalidGrantRefreshTokenOutcome
         {
             public InvalidGrantRefreshToken(string? rawResponse = null)
                 : base(rawResponse)
@@ -345,15 +572,6 @@ namespace Hive.Axyl.Auth
         public sealed class AppNotFound : TokenIssueTokenResult
         {
             public AppNotFound(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>temporarily_unavailable</c>.</remarks>
-        public sealed class TemporarilyUnavailable : TokenIssueTokenResult
-        {
-            public TemporarilyUnavailable(string? rawResponse = null)
                 : base(rawResponse)
             {
                 SetOutcome();
@@ -383,6 +601,129 @@ namespace Hive.Axyl.Auth
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>FAILURE</c>.</remarks>
         public sealed class Failure : TokenIssueTokenResult, IUntypedProblem
+        {
+            public HiveError Problem { get; }
+
+            public Failure(HiveError problem, string? rawResponse = null)
+                : base(rawResponse)
+            {
+                Problem = problem;
+                SetUntypedProblem(problem);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Issue a ticket
+    /// </summary>
+    public abstract partial class TokenIssueTicketResult : AxylResultBase
+    {
+        private TokenIssueTicketResult(string? rawResponse)
+            : base(rawResponse)
+        {
+        }
+
+        /// <summary>
+        /// Operation succeeded
+        /// </summary>
+        public sealed class Success : TokenIssueTicketResult
+        {
+            public TicketIssueResponseData Data { get; }
+
+            public Success(TicketIssueResponseData data, string? rawResponse = null)
+                : base(rawResponse)
+            {
+                Data = data;
+                SetSuccess();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>app_not_found</c>.</remarks>
+        public sealed class AppNotFound : TokenIssueTicketResult
+        {
+            public AppNotFound(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>invalid_client</c>.</remarks>
+        public sealed class InvalidClient : TokenIssueTicketResult, IInvalidClientOutcome
+        {
+            public InvalidClient(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>invalid_gateway_context</c>.</remarks>
+        public sealed class InvalidGatewayContext : TokenIssueTicketResult
+        {
+            public InvalidGatewayContext(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>app_id_mismatch</c>.</remarks>
+        public sealed class AppIdMismatch : TokenIssueTicketResult
+        {
+            public AppIdMismatch(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>invalid_token</c>.</remarks>
+        public sealed class InvalidToken : TokenIssueTicketResult, IInvalidTokenOutcome
+        {
+            public InvalidToken(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>ip_blocked</c>.</remarks>
+        public sealed class IpBlocked : TokenIssueTicketResult
+        {
+            public IpBlocked(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>ticket_unavailable</c>.</remarks>
+        public sealed class TicketUnavailable : TokenIssueTicketResult, ITicketUnavailableOutcome
+        {
+            public TicketUnavailable(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <summary>
+        /// Unrecognized outcome code
+        /// </summary>
+        /// <remarks>Maps to wire outcome code <c>UNKNOWN</c>.</remarks>
+        public sealed class UnknownOutcome : TokenIssueTicketResult, IUnknownOutcome
+        {
+            public string Code { get; }
+
+            /// <inheritdoc />
+            public string RawJson => RawResponse ?? throw new InvalidOperationException(
+                "UnknownOutcome always carries a raw response body.");
+
+            public UnknownOutcome(string code, string? rawResponse)
+                : base(rawResponse ?? throw new ArgumentNullException(nameof(rawResponse)))
+            {
+                Code = code ?? throw new ArgumentNullException(nameof(code));
+                SetOutcome();
+            }
+        }
+        /// <summary>
+        /// Framework runtime failure (carries a HiveError)
+        /// </summary>
+        /// <remarks>Maps to wire outcome code <c>FAILURE</c>.</remarks>
+        public sealed class Failure : TokenIssueTicketResult, IUntypedProblem
         {
             public HiveError Problem { get; }
 

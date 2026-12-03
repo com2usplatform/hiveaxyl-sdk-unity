@@ -39,7 +39,7 @@ switch (result)
         // Release the ticket once the server has validated it, whatever the
         // outcome. Steam limits outstanding tickets, and releasing one before
         // validation makes Steam reject it.
-        plugin.ReleaseTicket(s.Data.TicketHex);
+        plugin.ReleaseTicket(new ReleaseTicketRequest { TicketHex = s.Data.TicketHex });
         break;
     case SteamServiceGetAuthTicketForWebApiResult.NotAuthenticated:
         ShowSteamLoginPrompt();

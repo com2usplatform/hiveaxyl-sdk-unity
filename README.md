@@ -13,7 +13,7 @@
 
 The Hive Axyl SDK for Unity is a set of UPM packages that connect a Unity game to the Hive Axyl platform: sign-in, payments, push, mailbox, coupons, analytics and more. Every package ships at the same version and is released together.
 
-Requirements: Unity 6000.0 or later. Supported platforms are Android (API 29+), iOS (17+), macOS (15+), Windows (11 64-bit+) and WebGL (WebGL 2.0); support varies per package. For the packages that support WebGL, it uses the same 1.0.0 API and Semantic Versioning as the other platforms. WebGL verification has not been completed for this release; issues it finds will be fixed in later releases. Windows builds also need the Microsoft Visual C++ 2015–2022 Redistributable (x64).
+Requirements: Unity 6000.0 or later. Supported platforms are Android (API 29+), iOS (17+), macOS (15+), Windows (11 64-bit+) and WebGL (WebGL 2.0); support varies per package. Packages that support WebGL use the same API and Semantic Versioning there as on the other platforms. Windows builds also need the Microsoft Visual C++ 2015–2022 Redistributable (x64).
 
 ## Installation
 
@@ -70,6 +70,11 @@ Each package directory under [`Packages/`](Packages) has its own CHANGELOG, and 
 | `com.com2usplatform.hiveaxyl.steamworks` | Steamworks SDK infrastructure module for Hive Axyl SDK. Wraps the Steamworks.NET managed binding, whose package also carries the Steamworks native libraries, as the single entry point for all Steamworks-dependent packages. |
 | `com.com2usplatform.hiveaxyl.storage` | Secure storage module (ISecureStorage) for Hive Axyl SDK. Encrypted string persistence over each platform's secure store on iOS, macOS, Android, and Windows. |
 | `com.com2usplatform.hiveaxyl.tcb` | TCB Connector Capability for Hive Axyl SDK. |
+| `com.com2usplatform.hiveaxyl.terms` | Terms Capability for Hive Axyl SDK. |
+
+## Upgrading
+
+Update every Hive Axyl package to the same version. A release that requires changes to your code or project settings has a migration guide in [`migrations/`](migrations), named after that version.
 
 ## Support
 

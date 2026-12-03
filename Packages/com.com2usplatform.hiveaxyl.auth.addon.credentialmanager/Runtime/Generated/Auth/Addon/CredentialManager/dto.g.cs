@@ -23,20 +23,66 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     /// further variants.
     /// </summary>
     [Serializable]
-    public partial class Credential
+    public abstract partial class Credential
     {
-        // At most one of the following members is set.
+        private protected Credential()
+        {
+        }
+
         /// <summary>
         /// Google ID token credential, mapping to `GoogleIdTokenCredential`.
         /// </summary>
-        public GoogleIdTokenCredential? GoogleIdToken { get; set; }
-        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
-        public void WriteTo(IJsonWriter w)
+        public sealed class GoogleIdToken : Credential
         {
-            w.WriteStartObject();
-            if (GoogleIdToken != null) { w.WritePropertyName("googleIdToken"); GoogleIdToken.WriteTo(w); }
-            w.WriteEndObject();
+            /// <summary>Creates the member holding <paramref name="value"/>.</summary>
+            public GoogleIdToken(GoogleIdTokenCredential value)
+            {
+                Value = value;
+            }
+
+            /// <summary>The value this member holds.</summary>
+            public GoogleIdTokenCredential Value { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("googleIdToken");
+                Value.WriteTo(w);
+                w.WriteEndObject();
+            }
         }
+
+        /// <summary>
+        /// A member this SDK version does not know. It keeps the member's key and its
+        /// JSON value as received and writes them back unchanged.
+        /// </summary>
+        public sealed class Unknown : Credential
+        {
+            internal Unknown(string key, string rawJson)
+            {
+                Key = key;
+                RawJson = rawJson;
+            }
+
+            /// <summary>The member's key as received.</summary>
+            public string Key { get; }
+
+            /// <summary>The member's JSON value as received.</summary>
+            public string RawJson { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName(Key);
+                w.WriteRaw(RawJson);
+                w.WriteEndObject();
+            }
+        }
+
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public abstract void WriteTo(IJsonWriter w);
 
         /// <summary>Serializes this instance to a JSON string.</summary>
         public string ToJson()
@@ -49,13 +95,35 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
         public static Credential FromJson(IJsonReader r)
         {
-            var o = new Credential();
+            if (r.TokenType != JsonTokenType.StartObject)
+            {
+                throw new System.FormatException("Credential must be a JSON object.");
+            }
+
+            Credential? o = null;
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("googleIdToken")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.GoogleIdToken = GoogleIdTokenCredential.FromJson(r); } }
-                else { r.Read(); r.Skip(); }
+                var __key = r.ReadString();
+                r.Read();
+                if (r.TokenType == JsonTokenType.Null)
+                {
+                    r.Skip();
+                    continue;
+                }
+
+                if (o != null)
+                {
+                    throw new System.FormatException("Credential holds more than one member.");
+                }
+
+                switch (__key)
+                {
+                    case "googleIdToken": o = new GoogleIdToken(GoogleIdTokenCredential.FromJson(r)); break;
+                    default: o = new Unknown(__key, r.ReadRaw()); break;
+                }
             }
-            return o;
+
+            return o ?? throw new System.FormatException("Credential holds no member.");
         }
 
         /// <summary>Parses an instance from a complete JSON string.</summary>
@@ -65,7 +133,6 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             r.Read();
             return FromJson(r);
         }
-
     }
 
     /// <summary>
@@ -74,28 +141,92 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     /// variants.
     /// </summary>
     [Serializable]
-    public partial class CredentialOption
+    public abstract partial class CredentialOption
     {
-        // At most one of the following members is set.
+        private protected CredentialOption()
+        {
+        }
+
         /// <summary>
         /// Google account chooser shown as a bottom sheet, mapping to
         /// `GetGoogleIdOption`.
         /// </summary>
-        public GoogleIdOption? GoogleId { get; set; }
+        public sealed class GoogleId : CredentialOption
+        {
+            /// <summary>Creates the member holding <paramref name="value"/>.</summary>
+            public GoogleId(GoogleIdOption value)
+            {
+                Value = value;
+            }
+
+            /// <summary>The value this member holds.</summary>
+            public GoogleIdOption Value { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("googleId");
+                Value.WriteTo(w);
+                w.WriteEndObject();
+            }
+        }
 
         /// <summary>
         /// Explicit "Sign in with Google" button flow, mapping to
         /// `GetSignInWithGoogleOption`.
         /// </summary>
-        public SignInWithGoogleOption? SignInWithGoogle { get; set; }
-        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
-        public void WriteTo(IJsonWriter w)
+        public sealed class SignInWithGoogle : CredentialOption
         {
-            w.WriteStartObject();
-            if (GoogleId != null) { w.WritePropertyName("googleId"); GoogleId.WriteTo(w); }
-            if (SignInWithGoogle != null) { w.WritePropertyName("signInWithGoogle"); SignInWithGoogle.WriteTo(w); }
-            w.WriteEndObject();
+            /// <summary>Creates the member holding <paramref name="value"/>.</summary>
+            public SignInWithGoogle(SignInWithGoogleOption value)
+            {
+                Value = value;
+            }
+
+            /// <summary>The value this member holds.</summary>
+            public SignInWithGoogleOption Value { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("signInWithGoogle");
+                Value.WriteTo(w);
+                w.WriteEndObject();
+            }
         }
+
+        /// <summary>
+        /// A member this SDK version does not know. It keeps the member's key and its
+        /// JSON value as received and writes them back unchanged.
+        /// </summary>
+        public sealed class Unknown : CredentialOption
+        {
+            internal Unknown(string key, string rawJson)
+            {
+                Key = key;
+                RawJson = rawJson;
+            }
+
+            /// <summary>The member's key as received.</summary>
+            public string Key { get; }
+
+            /// <summary>The member's JSON value as received.</summary>
+            public string RawJson { get; }
+
+            /// <inheritdoc />
+            public override void WriteTo(IJsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName(Key);
+                w.WriteRaw(RawJson);
+                w.WriteEndObject();
+            }
+        }
+
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public abstract void WriteTo(IJsonWriter w);
 
         /// <summary>Serializes this instance to a JSON string.</summary>
         public string ToJson()
@@ -108,14 +239,36 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
         public static CredentialOption FromJson(IJsonReader r)
         {
-            var o = new CredentialOption();
+            if (r.TokenType != JsonTokenType.StartObject)
+            {
+                throw new System.FormatException("CredentialOption must be a JSON object.");
+            }
+
+            CredentialOption? o = null;
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("googleId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.GoogleId = GoogleIdOption.FromJson(r); } }
-                else if (r.TokenEquals("signInWithGoogle")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SignInWithGoogle = SignInWithGoogleOption.FromJson(r); } }
-                else { r.Read(); r.Skip(); }
+                var __key = r.ReadString();
+                r.Read();
+                if (r.TokenType == JsonTokenType.Null)
+                {
+                    r.Skip();
+                    continue;
+                }
+
+                if (o != null)
+                {
+                    throw new System.FormatException("CredentialOption holds more than one member.");
+                }
+
+                switch (__key)
+                {
+                    case "googleId": o = new GoogleId(GoogleIdOption.FromJson(r)); break;
+                    case "signInWithGoogle": o = new SignInWithGoogle(SignInWithGoogleOption.FromJson(r)); break;
+                    default: o = new Unknown(__key, r.ReadRaw()); break;
+                }
             }
-            return o;
+
+            return o ?? throw new System.FormatException("CredentialOption holds no member.");
         }
 
         /// <summary>Parses an instance from a complete JSON string.</summary>
@@ -125,7 +278,6 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             r.Read();
             return FromJson(r);
         }
-
     }
 
     /// <summary>
@@ -139,48 +291,53 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// returned id_token. Distinct from the Android client ID (Google Play
         /// Services matches the Android OAuth client by package + signature, so
         /// it is never passed to the Plugin).
-        /// Maps to `GetGoogleIdOption.Builder.setServerClientId()`.
+        /// Maps to `GetGoogleIdOption.Builder.setServerClientId()`. An empty value is
+        /// API misuse.
         /// </summary>
         public string WebClientId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Raw nonce (URL-safe Base64, padding omitted recommended). Generated by
-        /// the App using a CSRNG. The Plugin forwards it verbatim to `setNonce()`;
-        /// Google embeds the same string into the `id_token.nonce` claim. Unlike
-        /// the Apple Addon, no SHA256 hashing is applied.
+        /// Raw nonce, generated by the App with a CSPRNG. URL-safe Base64 without
+        /// padding is recommended; the Plugin does not check the format. The Plugin
+        /// forwards it verbatim to `setNonce()`, and Google embeds the same string
+        /// into the `id_token.nonce` claim. Unlike the Apple Addon, no SHA256 hashing
+        /// is applied. An empty value is API misuse.
         /// </summary>
         public string Nonce { get; set; } = string.Empty;
 
         /// <summary>
-        /// true: only Google accounts the user previously authorized for this app
-        /// appear as picker candidates. Recommended for the first attempt.
-        /// false: every Google account on the device is offered (new-signup path).
+        /// Whether only the Google accounts the user previously authorized for this
+        /// app appear as picker candidates. `true` is recommended for the first
+        /// attempt; `false` offers every Google account on the device (new-signup
+        /// path). Unset applies Google's default, which is `true`.
         /// Maps to `GetGoogleIdOption.Builder.setFilterByAuthorizedAccounts()`.
         /// </summary>
-        public bool FilterByAuthorizedAccounts { get; set; } = false;
+        public bool? FilterByAuthorizedAccounts { get; set; } = null;
 
         /// <summary>
         /// Whether to skip the UI and return immediately when exactly one authorized
         /// account exists. Effective only when `FilterByAuthorizedAccounts` is
-        /// `true`. Maps to `GetGoogleIdOption.Builder.setAutoSelectEnabled()`.
+        /// `true` or unset. Maps to `GetGoogleIdOption.Builder.setAutoSelectEnabled()`.
         /// </summary>
         public bool AutoSelectEnabled { get; set; } = false;
 
         /// <summary>
-        /// When true, request that the verified phone number be included in
-        /// `GoogleIdTokenCredential.phoneNumber`. Only returned in the sign-up flow
-        /// (`FilterByAuthorizedAccounts` = false) and requires Cloud Console scope
-        /// approval. Accounts without a verified phone return an empty string (not an
-        /// error). Maps to `GetGoogleIdOption.Builder.setRequestVerifiedPhoneNumber()`.
+        /// Whether to request that the verified phone number be included in
+        /// `GoogleIdTokenCredential.phoneNumber`. Works only in the sign-up flow:
+        /// requires `FilterByAuthorizedAccounts` set to `false`, and Google rejects the
+        /// option when both are `true`, an unset `FilterByAuthorizedAccounts` included.
+        /// Also requires Cloud Console scope approval. Accounts without a verified
+        /// phone return no number (not an error).
+        /// Maps to `GetGoogleIdOption.Builder.setRequestVerifiedPhoneNumber()`.
         /// </summary>
         public bool RequestVerifiedPhoneNumber { get; set; } = false;
 
         /// <summary>
-        /// Restrict to a specific G Suite / Workspace hosted domain. Empty string
-        /// means no restriction.
+        /// Restrict to a specific G Suite / Workspace hosted domain. Unset means no
+        /// restriction.
         /// Maps to `GetGoogleIdOption.Builder.setHostedDomainFilter()`.
         /// </summary>
-        public string HostedDomainFilter { get; set; } = string.Empty;
+        public string? HostedDomainFilter { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -190,13 +347,13 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             w.WritePropertyName("nonce");
             w.WriteValue(Nonce);
             w.WritePropertyName("filterByAuthorizedAccounts");
-            w.WriteValue(FilterByAuthorizedAccounts);
+            if (FilterByAuthorizedAccounts == null) { w.WriteNull(); } else { w.WriteValue(FilterByAuthorizedAccounts.Value); }
             w.WritePropertyName("autoSelectEnabled");
             w.WriteValue(AutoSelectEnabled);
             w.WritePropertyName("requestVerifiedPhoneNumber");
             w.WriteValue(RequestVerifiedPhoneNumber);
             w.WritePropertyName("hostedDomainFilter");
-            w.WriteValue(HostedDomainFilter);
+            if (HostedDomainFilter == null) { w.WriteNull(); } else { w.WriteValue(HostedDomainFilter); }
             w.WriteEndObject();
         }
 
@@ -260,32 +417,32 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         public string IdToken { get; set; } = string.Empty;
 
         /// <summary>
-        /// Display name. Empty string if the scope is not granted.
+        /// Display name. Absent if the scope is not granted.
         /// </summary>
-        public string DisplayName { get; set; } = string.Empty;
+        public string? DisplayName { get; set; } = null;
 
         /// <summary>
-        /// Given name. Empty string if the scope is not granted.
+        /// Given name. Absent if the scope is not granted.
         /// </summary>
-        public string GivenName { get; set; } = string.Empty;
+        public string? GivenName { get; set; } = null;
 
         /// <summary>
-        /// Family name. Empty string if the scope is not granted.
+        /// Family name. Absent if the scope is not granted.
         /// </summary>
-        public string FamilyName { get; set; } = string.Empty;
+        public string? FamilyName { get; set; } = null;
 
         /// <summary>
-        /// Profile picture URL. Empty string if absent.
+        /// Profile picture URL. Absent when Google returns none.
         /// </summary>
-        public string ProfilePictureUri { get; set; } = string.Empty;
+        public string? ProfilePictureUri { get; set; } = null;
 
         /// <summary>
         /// Verified phone number. Only meaningful when
-        /// RequestVerifiedPhoneNumber=true; empty string if not requested or
-        /// not supported by the account. Deprecated by Google with no replacement;
+        /// `RequestVerifiedPhoneNumber` is `true`; absent if not requested or not
+        /// supported by the account. Deprecated by Google with no replacement;
         /// still populated, and kept for surface parity.
         /// </summary>
-        public string PhoneNumber { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; } = null;
 
         /// <summary>
         /// GoogleIdTokenCredential.uniqueId — the stable, unique Google account ID,
@@ -298,10 +455,10 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// <summary>
         /// GoogleIdTokenCredential.email — the account's email address, parsed from
         /// `id_token`. The non-deprecated replacement for `Id`; for display or
-        /// account hinting only, never as an identifier. Empty string when the
+        /// account hinting only, never as an identifier. Absent when the
         /// credential carries no email.
         /// </summary>
-        public string Email { get; set; } = string.Empty;
+        public string? Email { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -311,19 +468,19 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             w.WritePropertyName("idToken");
             w.WriteValue(IdToken);
             w.WritePropertyName("displayName");
-            w.WriteValue(DisplayName);
+            if (DisplayName == null) { w.WriteNull(); } else { w.WriteValue(DisplayName); }
             w.WritePropertyName("givenName");
-            w.WriteValue(GivenName);
+            if (GivenName == null) { w.WriteNull(); } else { w.WriteValue(GivenName); }
             w.WritePropertyName("familyName");
-            w.WriteValue(FamilyName);
+            if (FamilyName == null) { w.WriteNull(); } else { w.WriteValue(FamilyName); }
             w.WritePropertyName("profilePictureUri");
-            w.WriteValue(ProfilePictureUri);
+            if (ProfilePictureUri == null) { w.WriteNull(); } else { w.WriteValue(ProfilePictureUri); }
             w.WritePropertyName("phoneNumber");
-            w.WriteValue(PhoneNumber);
+            if (PhoneNumber == null) { w.WriteNull(); } else { w.WriteValue(PhoneNumber); }
             w.WritePropertyName("uniqueId");
             w.WriteValue(UniqueId);
             w.WritePropertyName("email");
-            w.WriteValue(Email);
+            if (Email == null) { w.WriteNull(); } else { w.WriteValue(Email); }
             w.WriteEndObject();
         }
 
@@ -374,7 +531,8 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// <summary>
         /// Credential options to offer in the picker, one per
         /// `GetCredentialRequest.Builder.addCredentialOption()` call. Must contain at
-        /// least one option, and each option variant may appear at most once.
+        /// least one option, each option sets exactly one variant, and each variant
+        /// may appear at most once. Anything else is API misuse.
         /// </summary>
         public IReadOnlyList<CredentialOption> Options { get; set; } = Array.Empty<CredentialOption>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -427,7 +585,7 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// The credential the player selected from the picker, or the one
         /// auto-selected without a UI.
         /// </summary>
-        public Credential Selected { get; set; } = new Credential();
+        public Credential Selected { get; set; } = null!;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -454,6 +612,7 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
                 if (r.TokenEquals("selected")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Selected = Credential.FromJson(r); } }
                 else { r.Read(); r.Skip(); }
             }
+            if (o.Selected == null) { throw new System.FormatException("LoginResponse.selected is missing."); }
             return o;
         }
 
@@ -475,20 +634,23 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     public partial class SignInWithGoogleOption
     {
         /// <summary>
-        /// Same meaning as GoogleIdOption.WebClientId. Maps to the constructor arg.
+        /// Same meaning as `GoogleIdOption.web_client_id`. Maps to the constructor
+        /// arg. An empty value is API misuse.
         /// </summary>
         public string WebClientId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Same rule as GoogleIdOption.Nonce. Maps to `setNonce()`.
+        /// Raw nonce, generated by the App with a CSPRNG. URL-safe Base64 without
+        /// padding is recommended; the Plugin does not check the format. Maps to
+        /// `setNonce()`. An empty value is API misuse.
         /// </summary>
         public string Nonce { get; set; } = string.Empty;
 
         /// <summary>
-        /// Hosted-domain restriction (supported in googleid 1.2.0+). Empty string
-        /// means no restriction. Maps to `setHostedDomainFilter()`.
+        /// Hosted-domain restriction (supported in googleid 1.2.0+). Unset means no
+        /// restriction. Maps to `setHostedDomainFilter()`.
         /// </summary>
-        public string HostedDomainFilter { get; set; } = string.Empty;
+        public string? HostedDomainFilter { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
@@ -498,7 +660,7 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             w.WritePropertyName("nonce");
             w.WriteValue(Nonce);
             w.WritePropertyName("hostedDomainFilter");
-            w.WriteValue(HostedDomainFilter);
+            if (HostedDomainFilter == null) { w.WriteNull(); } else { w.WriteValue(HostedDomainFilter); }
             w.WriteEndObject();
         }
 
@@ -535,9 +697,26 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     }
 
     /// <summary>
-    /// Single entry point. The App passes every CredentialOption it wants
-    /// to offer through LoginRequest.options; Credential Manager presents
-    /// them in one unified picker.
+    /// No credential on the device matches any requested Option (NoCredentialException).
+    /// </summary>
+    public interface INoCredentialsOutcome
+    {
+        string Code => "no_credentials";
+    }
+
+    /// <summary>
+    /// `CredentialManager.getCredential()` wrapper and the addon's single entry
+    /// point. The App passes every `CredentialOption` it wants to offer through
+    /// `options`; Credential Manager presents them in one unified picker and
+    /// returns the credential the player selects. The player dismissing the
+    /// picker returns `UserCanceled`, and no matching credential on the device
+    /// returns `NoCredentials`; both are typed outcomes, not failures. A cancelled
+    /// call is a failure, never a typed outcome. Every result, success included,
+    /// keeps the raw native response body. On success that body is the whole
+    /// credential: the id token, plus the account email as `id` and, when the
+    /// token carries an `email` claim, again as `email`. A successful result's
+    /// raw response body must never be written to a log, a crash reporter, or an
+    /// analytics event.
     /// </summary>
     public abstract partial class AndroidCredentialManagerServiceLoginResult : AxylResultBase
     {
@@ -576,7 +755,7 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         /// No credential on the device matches any requested Option (NoCredentialException).
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>no_credentials</c>.</remarks>
-        public sealed class NoCredentials : AndroidCredentialManagerServiceLoginResult
+        public sealed class NoCredentials : AndroidCredentialManagerServiceLoginResult, INoCredentialsOutcome
         {
             public NoCredentials(string? rawResponse = null)
                 : base(rawResponse)

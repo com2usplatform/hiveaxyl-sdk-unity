@@ -455,7 +455,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for FinishTransaction.
+    /// Request for `FinishTransactionAsync`.
     /// </summary>
     [Serializable]
     public partial class FinishTransactionRequest
@@ -505,7 +505,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for FinishTransaction. Carries no data.
+    /// Success payload for `FinishTransactionAsync`. Carries no data.
     /// </summary>
     [Serializable]
     public partial class FinishTransactionResponse
@@ -547,7 +547,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for GetAllTransactions. No parameters.
+    /// Request for `GetAllTransactionsAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class GetAllTransactionsRequest
@@ -589,14 +589,14 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for GetAllTransactions.
+    /// Success payload for `GetAllTransactionsAsync`.
     /// </summary>
     [Serializable]
     public partial class GetAllTransactionsResponse
     {
         /// <summary>
-        /// All of the user's transactions, drained from `Transaction.all`. Empty when
-        /// the user has no transaction history.
+        /// Transactions drained from `Transaction.all`. Empty when the user has no
+        /// transaction history.
         /// </summary>
         public IReadOnlyList<AppleTransaction> Transactions { get; set; } = Array.Empty<AppleTransaction>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -639,7 +639,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for GetCurrentEntitlements. No parameters.
+    /// Request for `GetCurrentEntitlementsAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class GetCurrentEntitlementsRequest
@@ -681,7 +681,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for GetCurrentEntitlements.
+    /// Success payload for `GetCurrentEntitlementsAsync`.
     /// </summary>
     [Serializable]
     public partial class GetCurrentEntitlementsResponse
@@ -732,13 +732,14 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for GetProducts.
+    /// Request for `GetProductsAsync`.
     /// </summary>
     [Serializable]
     public partial class GetProductsRequest
     {
         /// <summary>
-        /// Product identifiers to look up (StoreKit Product.products(for:)).
+        /// Product identifiers to look up (`Product.products(for:)`). An empty list is
+        /// API misuse.
         /// </summary>
         public IReadOnlyList<string> ProductIds { get; set; } = Array.Empty<string>();
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -781,7 +782,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for GetProducts. Empty list when no products match.
+    /// Success payload for `GetProductsAsync`. Empty list when no products match.
     /// </summary>
     [Serializable]
     public partial class GetProductsResponse
@@ -832,7 +833,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for GetStorefront. No parameters.
+    /// Request for `GetStorefrontAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class GetStorefrontRequest
@@ -874,7 +875,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for GetStorefront (Storefront.current).
+    /// Success payload for `GetStorefrontAsync` (Storefront.current).
     /// </summary>
     [Serializable]
     public partial class GetStorefrontResponse
@@ -931,7 +932,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for GetUnfinishedTransactions. No parameters.
+    /// Request for `GetUnfinishedTransactionsAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class GetUnfinishedTransactionsRequest
@@ -973,7 +974,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for GetUnfinishedTransactions.
+    /// Success payload for `GetUnfinishedTransactionsAsync`.
     /// </summary>
     [Serializable]
     public partial class GetUnfinishedTransactionsResponse
@@ -1238,7 +1239,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for Purchase.
+    /// Request for `PurchaseAsync`.
     /// </summary>
     [Serializable]
     public partial class PurchaseRequest
@@ -1295,7 +1296,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for Purchase. Carries the resulting transaction; inspect
+    /// Success payload for `PurchaseAsync`. Carries the resulting transaction; inspect
     /// VerificationStatus to decide on server-side verification.
     /// </summary>
     [Serializable]
@@ -1347,7 +1348,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for StartTransactionObserver. No parameters.
+    /// Request for `StartTransactionObserverAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class StartTransactionObserverRequest
@@ -1389,7 +1390,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for StartTransactionObserver. Carries no data — start either
+    /// Success payload for `StartTransactionObserverAsync`. Carries no data — start either
     /// succeeds, returns AlreadyStarted, or fails with HiveError.
     /// </summary>
     [Serializable]
@@ -1432,7 +1433,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for StopTransactionObserver. No parameters.
+    /// Request for `StopTransactionObserverAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class StopTransactionObserverRequest
@@ -1474,7 +1475,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for StopTransactionObserver. Carries no data.
+    /// Success payload for `StopTransactionObserverAsync`. Carries no data.
     /// </summary>
     [Serializable]
     public partial class StopTransactionObserverResponse
@@ -1591,7 +1592,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Request for Sync. No parameters.
+    /// Request for `SyncAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class SyncRequest
@@ -1633,7 +1634,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Success payload for Sync. Carries no data.
+    /// Success payload for `SyncAsync`. Carries no data.
     /// </summary>
     [Serializable]
     public partial class SyncResponse
@@ -1675,8 +1676,32 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Product.products(for:). Returns the matching products; an empty result is
-    /// success, not an error.
+    /// Purchase is deferred (Ask to Buy / SCA). The transaction is delivered later via the Transaction.updates observer.
+    /// </summary>
+    public interface IPendingOutcome
+    {
+        string Code => "pending";
+    }
+
+    /// <summary>
+    /// The Transaction.updates observer is already running; StartTransactionObserver is rejected idempotently.
+    /// </summary>
+    public interface IAlreadyStartedOutcome
+    {
+        string Code => "already_started";
+    }
+
+    /// <summary>
+    /// No transaction matches the supplied transaction id.
+    /// </summary>
+    public interface ITransactionNotFoundOutcome
+    {
+        string Code => "transaction_not_found";
+    }
+
+    /// <summary>
+    /// `Product.products(for:)` wrapper. Returns the products matching
+    /// `product_ids`; an empty result is success, not an error.
     /// </summary>
     public abstract partial class AppleStoreKitServiceGetProductsResult : AxylResultBase
     {
@@ -1736,9 +1761,10 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Product.purchase(options:). Returns the resulting transaction on success
-    /// (verified or unverified — see VerificationStatus). UserCanceled / Pending
-    /// surface as outcomes.
+    /// `Product.purchase(options:)` wrapper. Returns the resulting transaction on
+    /// success, verified or unverified (see `verification_status`). An OS
+    /// cancellation surfaces as the `UserCanceled` outcome and Ask to Buy as
+    /// `Pending`.
     /// </summary>
     public abstract partial class AppleStoreKitServicePurchaseResult : AxylResultBase
     {
@@ -1777,7 +1803,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
         /// Purchase is deferred (Ask to Buy / SCA). The transaction is delivered later via the Transaction.updates observer.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>pending</c>.</remarks>
-        public sealed class Pending : AppleStoreKitServicePurchaseResult
+        public sealed class Pending : AppleStoreKitServicePurchaseResult, IPendingOutcome
         {
             public Pending(string? rawResponse = null)
                 : base(rawResponse)
@@ -1822,8 +1848,9 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Subscribes to the Transaction.updates async stream. Each arriving
-    /// transaction is delivered via the TransactionUpdated event.
+    /// Subscribes to the `Transaction.updates` async stream. Each arriving
+    /// transaction is delivered through the transaction-updated event. Calling it
+    /// again while the observer is running returns `AlreadyStarted`.
     /// </summary>
     public abstract partial class AppleStoreKitServiceStartTransactionObserverResult : AxylResultBase
     {
@@ -1850,7 +1877,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
         /// The Transaction.updates observer is already running; StartTransactionObserver is rejected idempotently.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>already_started</c>.</remarks>
-        public sealed class AlreadyStarted : AppleStoreKitServiceStartTransactionObserverResult
+        public sealed class AlreadyStarted : AppleStoreKitServiceStartTransactionObserverResult, IAlreadyStartedOutcome
         {
             public AlreadyStarted(string? rawResponse = null)
                 : base(rawResponse)
@@ -1895,8 +1922,8 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Cancels the Transaction.updates subscription. Idempotent: calling when no
-    /// observer is running is not an error.
+    /// Cancels the `Transaction.updates` subscription. Idempotent: calling it when
+    /// no observer is running is not an error.
     /// </summary>
     public abstract partial class AppleStoreKitServiceStopTransactionObserverResult : AxylResultBase
     {
@@ -1956,8 +1983,8 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Drains Transaction.currentEntitlements. Verified and unverified results are
-    /// both returned raw; having no entitlements yields an empty list, not an
+    /// Drains `Transaction.currentEntitlements`. Verified and unverified results
+    /// are both returned raw; having no entitlements yields an empty list, not an
     /// error.
     /// </summary>
     public abstract partial class AppleStoreKitServiceGetCurrentEntitlementsResult : AxylResultBase
@@ -2018,7 +2045,9 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Drains Transaction.all. Large result sets are possible.
+    /// Drains `Transaction.all`. Large result sets are possible. By default,
+    /// StoreKit leaves finished consumables out of `Transaction.all` unless they
+    /// were refunded or revoked.
     /// </summary>
     public abstract partial class AppleStoreKitServiceGetAllTransactionsResult : AxylResultBase
     {
@@ -2078,7 +2107,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Drains Transaction.unfinished.
+    /// Drains `Transaction.unfinished`.
     /// </summary>
     public abstract partial class AppleStoreKitServiceGetUnfinishedTransactionsResult : AxylResultBase
     {
@@ -2138,8 +2167,12 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Transaction.finish. Idempotent for already-finished transactions;
-    /// TransactionNotFound when the id is unknown.
+    /// `Transaction.finish()` wrapper. Finishes the transaction identified by
+    /// `transaction_id`, which it looks up in `Transaction.all`; returns
+    /// `TransactionNotFound` when no transaction there has that id. Finishing an
+    /// already-finished transaction again is idempotent, except for a finished
+    /// consumable: by default `Transaction.all` no longer lists it unless it was
+    /// refunded or revoked, so the call returns `TransactionNotFound`.
     /// </summary>
     public abstract partial class AppleStoreKitServiceFinishTransactionResult : AxylResultBase
     {
@@ -2166,7 +2199,7 @@ namespace Hive.Axyl.Payments.Addon.Apple
         /// No transaction matches the supplied transaction id.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>transaction_not_found</c>.</remarks>
-        public sealed class TransactionNotFound : AppleStoreKitServiceFinishTransactionResult
+        public sealed class TransactionNotFound : AppleStoreKitServiceFinishTransactionResult, ITransactionNotFoundOutcome
         {
             public TransactionNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -2211,8 +2244,9 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// AppStore.sync — Restore Purchases. May surface an Apple ID re-auth dialog
-    /// (OS); UserCanceled when the user dismisses it.
+    /// `AppStore.sync()` wrapper. Syncs with the App Store to restore purchases.
+    /// May surface the OS Apple ID re-authentication dialog; returns
+    /// `UserCanceled` when the user dismisses it.
     /// </summary>
     public abstract partial class AppleStoreKitServiceSyncResult : AxylResultBase
     {
@@ -2284,8 +2318,8 @@ namespace Hive.Axyl.Payments.Addon.Apple
     }
 
     /// <summary>
-    /// Storefront.current. Needs no StoreKit configuration; requires HiveCore to
-    /// be initialized.
+    /// `Storefront.current` wrapper. Reads the current storefront. Needs no
+    /// StoreKit configuration; requires `HiveCore` to be initialized.
     /// </summary>
     public abstract partial class AppleStoreKitServiceGetStorefrontResult : AxylResultBase
     {

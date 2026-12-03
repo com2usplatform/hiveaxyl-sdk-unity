@@ -22,13 +22,11 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
     /// cancellation.
     /// </summary>
     /// <remarks>
-    /// Constructing this plugin registers the native Credential Manager adapter
-    /// with the dispatcher via the generated
-    /// <see cref="AndroidCredentialManagerService.Register"/>, so bridge calls
-    /// reach it on Android. Off-Android targets (and the Editor) leave the port
-    /// unregistered, so <c>HiveCore.Resolve</c> throws
-    /// <c>RegistrationNotFoundException</c> before any call — guard with
-    /// <c>TryResolve</c> on non-Android targets.
+    /// <c>AddCredentialManager()</c> registers the native Credential Manager
+    /// adapter with the dispatcher, so bridge calls reach it on Android. Off-Android
+    /// targets (and the Editor) leave the Plugin unregistered, so
+    /// <c>HiveCore.Resolve</c> throws <c>RegistrationNotFoundException</c> before
+    /// any call — guard with <c>TryResolve</c> on non-Android targets.
     /// <para>
     /// Cancellation: both the caller's <see cref="CancellationToken"/> and
     /// <see cref="CancelCurrentSession"/> resolve a pending
@@ -51,12 +49,12 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         private CancellationTokenSource? m_inflight;
 
         /// <summary>
-        /// Production constructor. Registers the native plugin with the dispatcher
+        /// Production constructor, run only by the generated
+        /// <c>AddCredentialManager</c>. Registers the native plugin with the dispatcher
         /// (generated <see cref="AndroidCredentialManagerService.Register"/>) and
-        /// dispatches through a fresh generated bridge. Idempotent — safe to
-        /// construct repeatedly.
+        /// dispatches through a fresh generated bridge.
         /// </summary>
-        public AndroidCredentialManagerPlugin()
+        internal AndroidCredentialManagerPlugin()
             : this(new AndroidCredentialManagerServiceBridge())
         {
             AndroidCredentialManagerService.Register();
@@ -68,12 +66,11 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">Thrown when the request is empty, an option
-        /// declares no/both oneof variants, repeats a variant, or carries an empty
-        /// <c>WebClientId</c> / <c>Nonce</c> (fail-fast — App-side construction
-        /// errors, not runtime failures).</exception>
-        public async Task<AndroidCredentialManagerServiceLoginResult> LoginAsync(
+        /// is null or is an option this SDK version does not support, a variant repeats,
+        /// or an option carries an empty <c>WebClientId</c> / <c>Nonce</c> (fail-fast —
+        /// App-side construction errors, not runtime failures).</exception>
+        public Task<AndroidCredentialManagerServiceLoginResult> LoginAsync(
             LoginRequest request,
             CancellationToken ct = default)
         {
@@ -86,6 +83,14 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             // dispatch occurs for a build-time misconfiguration.
             ValidateRequest(request);
 
+            // Validation above throws synchronously; only the session runs async.
+            return LoginInSessionAsync(request, ct);
+        }
+
+        private async Task<AndroidCredentialManagerServiceLoginResult> LoginInSessionAsync(
+            LoginRequest request,
+            CancellationToken ct)
+        {
             // Single-session: a second concurrent Login returns
             // FailedPrecondition immediately — no bridge dispatch occurs.
             CancellationTokenSource? linked = null;
@@ -168,52 +173,43 @@ namespace Hive.Axyl.Auth.Addon.CredentialManager
             bool sawSignInWithGoogle = false;
             for (var i = 0; i < options.Count; i++)
             {
-                var option = options[i];
-                if (option == null)
-                {
-                    throw new ArgumentException(
-                        $"LoginRequest.Options[{i}] is null.", nameof(request));
-                }
-
-                bool hasGoogleId = option.GoogleId != null;
-                bool hasSignInWithGoogle = option.SignInWithGoogle != null;
-
-                // Exactly one oneof variant per Option.
-                if (hasGoogleId == hasSignInWithGoogle)
-                {
-                    throw new ArgumentException(
-                        $"LoginRequest.Options[{i}] must declare exactly one variant " +
-                        "('GoogleId' or 'SignInWithGoogle').",
-                        nameof(request));
-                }
-
                 // Forbid same-variant duplicates so the unified picker UX
-                // stays unambiguous.
-                if (hasGoogleId)
+                // stays unambiguous: each member case checks its own flag.
+                switch (options[i])
                 {
-                    if (sawGoogleId)
-                    {
+                    case null:
                         throw new ArgumentException(
-                            "LoginRequest.Options contains duplicate GoogleId " +
-                            "(same-variant duplicates are forbidden).",
-                            nameof(request));
-                    }
-                    sawGoogleId = true;
-                    RequireNonEmpty(option.GoogleId!.WebClientId, i, "GoogleId", nameof(GoogleIdOption.WebClientId));
-                    RequireNonEmpty(option.GoogleId!.Nonce, i, "GoogleId", nameof(GoogleIdOption.Nonce));
-                }
-                else
-                {
-                    if (sawSignInWithGoogle)
-                    {
+                            $"LoginRequest.Options[{i}] is null.", nameof(request));
+                    case CredentialOption.GoogleId googleId:
+                        if (sawGoogleId)
+                        {
+                            throw new ArgumentException(
+                                "LoginRequest.Options contains duplicate GoogleId " +
+                                "(same-variant duplicates are forbidden).",
+                                nameof(request));
+                        }
+                        sawGoogleId = true;
+                        RequireNonEmpty(googleId.Value.WebClientId, i, "GoogleId", nameof(GoogleIdOption.WebClientId));
+                        RequireNonEmpty(googleId.Value.Nonce, i, "GoogleId", nameof(GoogleIdOption.Nonce));
+                        break;
+                    case CredentialOption.SignInWithGoogle signInWithGoogle:
+                        if (sawSignInWithGoogle)
+                        {
+                            throw new ArgumentException(
+                                "LoginRequest.Options contains duplicate SignInWithGoogle " +
+                                "(same-variant duplicates are forbidden).",
+                                nameof(request));
+                        }
+                        sawSignInWithGoogle = true;
+                        RequireNonEmpty(signInWithGoogle.Value.WebClientId, i, "SignInWithGoogle", nameof(SignInWithGoogleOption.WebClientId));
+                        RequireNonEmpty(signInWithGoogle.Value.Nonce, i, "SignInWithGoogle", nameof(SignInWithGoogleOption.Nonce));
+                        break;
+                    default:
+                        // CredentialOption.Unknown comes only from parsing JSON;
+                        // this add-on cannot offer an option it does not know.
                         throw new ArgumentException(
-                            "LoginRequest.Options contains duplicate SignInWithGoogle " +
-                            "(same-variant duplicates are forbidden).",
+                            $"LoginRequest.Options[{i}] is an option this SDK version does not support.",
                             nameof(request));
-                    }
-                    sawSignInWithGoogle = true;
-                    RequireNonEmpty(option.SignInWithGoogle!.WebClientId, i, "SignInWithGoogle", nameof(SignInWithGoogleOption.WebClientId));
-                    RequireNonEmpty(option.SignInWithGoogle!.Nonce, i, "SignInWithGoogle", nameof(SignInWithGoogleOption.Nonce));
                 }
             }
         }

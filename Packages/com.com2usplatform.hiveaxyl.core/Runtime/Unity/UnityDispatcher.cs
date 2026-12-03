@@ -102,16 +102,16 @@ namespace Hive.Axyl.Core
         }
 
         /// <inheritdoc/>
-        public void PostDelayed(Action action, int delayMillis)
+        public void PostDelayed(Action action, TimeSpan delay)
         {
             if (action is null)
             {
                 throw new ArgumentNullException(nameof(action));
             }
 
-            if (delayMillis < 0)
+            if (delay < TimeSpan.Zero)
             {
-                throw new ArgumentOutOfRangeException(nameof(delayMillis), delayMillis,
+                throw new ArgumentOutOfRangeException(nameof(delay), delay,
                     "Delay must not be negative.");
             }
 
@@ -122,7 +122,7 @@ namespace Hive.Axyl.Core
 
             // Arm on the main thread: reading Time is main-thread-only and PostDelayed
             // may be called from any thread.
-            m_context.Post(_ => ArmDelayed(action, delayMillis), null);
+            m_context.Post(_ => ArmDelayed(action, delay), null);
         }
 
         /// <summary>
@@ -142,9 +142,9 @@ namespace Hive.Axyl.Core
             Disposed?.Invoke();
         }
 
-        private void ArmDelayed(Action action, int delayMillis)
+        private void ArmDelayed(Action action, TimeSpan delay)
         {
-            double due = Time.realtimeSinceStartupAsDouble + delayMillis / 1000.0;
+            double due = Time.realtimeSinceStartupAsDouble + delay.TotalSeconds;
             TickDelayed(action, due);
         }
 

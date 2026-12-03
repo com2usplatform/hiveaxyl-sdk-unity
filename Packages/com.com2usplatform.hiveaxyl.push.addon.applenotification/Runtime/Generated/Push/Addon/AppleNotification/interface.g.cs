@@ -15,110 +15,113 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Push.Addon.AppleNotification
 {
     /// <summary>
-    /// Apple local-notification addon. Wraps `UNUserNotificationCenter` and the two
-    /// non-location triggers (`UNTimeIntervalNotificationTrigger` and
+    /// Apple local-notification addon wrapping `UNUserNotificationCenter` and the
+    /// two non-location triggers (`UNTimeIntervalNotificationTrigger` and
     /// `UNCalendarNotificationTrigger`) to schedule, cancel, and query local
-    /// notifications on macOS, and exposes notification authorization via
-    /// `requestAuthorization(options:)`. Stateless — the pending and delivered lists
-    /// are owned by the OS and reached only through the query RPCs.
+    /// notifications on macOS, and exposing notification authorization via
+    /// `requestAuthorization(options:)`. Stateless: the pending and delivered lists
+    /// are owned by the OS and reached only through the query RPCs, and the addon
+    /// installs no `UNUserNotificationCenterDelegate`. The notification
+    /// authorization set is OS-global and shared with the APNs addon.
     /// </summary>
-    public partial interface ILocalNotificationAppleServiceBridge
+    internal partial interface ILocalNotificationAppleServiceBridge
     {
         /// <summary>
-        /// UNUserNotificationCenter.setNotificationCategories(_:). The set is REPLACED
-        /// on each call (Apple behavior) — re-registering with a different set drops
-        /// the previous one; the App registers all categories once at init. An empty
-        /// identifier throws ArgumentException at the engine boundary.
+        /// `UNUserNotificationCenter.setNotificationCategories(_:)` wrapper. Replaces
+        /// the registered category set on each call (Apple behavior), so
+        /// re-registering with a different set drops the previous one; the game
+        /// passes its full category set in one call, typically at init.
         /// </summary>
         Task<LocalNotificationAppleServiceRegisterCategoryResult> RegisterCategoryAsync(
             RegisterCategoryRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// Requests notification authorization via
-        /// UNUserNotificationCenter.requestAuthorization(options:). Returns the raw
-        /// granted flag; the OS shows its system prompt only on the first call. A
-        /// framework error is surfaced as the Error envelope, not as granted = false —
-        /// except the OS refusal itself: macOS fails the call with
-        /// UNErrorCodeNotificationsNotAllowed once notifications are off for the app.
-        /// That still means "not permitted", so the addon absorbs it and reports
-        /// granted = false, matching the APNs sibling addon. The authorization set is OS-global, shared
-        /// with that addon — granting through either applies to both, so the App
-        /// requests it once.
+        /// `UNUserNotificationCenter.requestAuthorization(options:)` wrapper. Returns
+        /// the raw `granted` flag; the OS shows its system prompt only on the first
+        /// call. A framework error is a failure, not `granted` false, except the OS
+        /// refusal itself: macOS fails the call with
+        /// `UNErrorCodeNotificationsNotAllowed` once notifications are off for the
+        /// app. That still means "not permitted" rather than a fault, so the addon
+        /// absorbs it and reports `granted` false, matching the APNs addon. Handle a
+        /// refusal on the `granted` false path, not the failure path. The
+        /// authorization set is OS-global, shared with the APNs addon; granting
+        /// through either applies to both, so the game requests it once.
         /// </summary>
         Task<LocalNotificationAppleServiceRequestPermissionResult> RequestPermissionAsync(
             RequestPermissionRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// UNUserNotificationCenter.setBadgeCount(_:) sets the app-icon badge directly;
-        /// count = 0 clears the badge. This is the app-icon badge as OS-global state,
-        /// distinct from a notification's own badge field — either push addon exposes
-        /// it, and a call through one affects the whole app.
+        /// `UNUserNotificationCenter.setBadgeCount(_:)` wrapper. Sets the app-icon
+        /// badge to `count`; 0 clears it. The app-icon badge is OS-global state,
+        /// shared with the APNs addon and distinct from a notification's own `badge`
+        /// field, so a call through either addon affects the whole app. Tapping a
+        /// notification does not clear the badge (Apple behavior); the game clears it
+        /// by passing 0.
         /// </summary>
         Task<LocalNotificationAppleServiceSetBadgeCountResult> SetBadgeCountAsync(
             SetBadgeCountRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// UNTimeIntervalNotificationTrigger(timeInterval:repeats:) + add(_:). The
-        /// interval is carried as whole milliseconds on the wire (— engine TimeSpan,
-        /// native TimeInterval seconds); the managed layer converts. interval &lt;= 0, or
-        /// repeats=true with interval &lt; 60s (Apple contract), throw ArgumentException
-        /// fail-fast at the engine boundary so the native NSException is never
-        /// reached. An ungranted notification permission still succeeds — add does not
-        /// fail; the user simply does not see it (Apple behavior).
+        /// `UNTimeIntervalNotificationTrigger(timeInterval:repeats:)` and `add(_:)`
+        /// wrapper. Schedules a notification that fires after `interval`.
+        /// Invalid intervals (see `interval`) are rejected before the call
+        /// reaches the OS, so the native `NSException` is never raised. When the OS
+        /// refuses the request because notification permission is not granted, the
+        /// call returns a failure.
         /// </summary>
         Task<LocalNotificationAppleServiceScheduleTimeIntervalResult> ScheduleTimeIntervalAsync(
             ScheduleTimeIntervalRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// UNCalendarNotificationTrigger(dateMatching:repeats:) + add(_:). The
-        /// DateComponents are forwarded raw; partial components (e.g. hour only) match
-        /// per Apple's rules (daily at that hour when repeats=true). A past date with
-        /// repeats=false is accepted by the OS (add succeeds, never fires) — the
-        /// plugin does not pre-screen or reinterpret it. An absolute date (year set)
-        /// with repeats=true is likewise forwarded as-is — it cannot recur, and macOS
-        /// then refires the notification endlessly; this is an OS
-        /// implementation defect, not a documented constraint, so the game omits the
-        /// year for a periodic schedule and the plugin does not force that. An empty
-        /// notificationId throws ArgumentException at the engine boundary.
+        /// `UNCalendarNotificationTrigger(dateMatching:repeats:)` and `add(_:)`
+        /// wrapper. The `date_components` are forwarded raw; partial components (for
+        /// example hour only) match per Apple's rules (daily at that hour when
+        /// `repeats` is true). A past date with `repeats` false is accepted by the OS
+        /// (`add(_:)` succeeds and the notification never fires); the addon does not
+        /// pre-screen or reinterpret it. An absolute date (year set) with `repeats`
+        /// true is likewise forwarded as-is. It cannot recur, and macOS then refires
+        /// the notification endlessly; this is OS behavior, not an SDK constraint,
+        /// so the game omits the year for a periodic schedule (for example weekday,
+        /// hour, and minute) and the addon does not force that.
         /// </summary>
         Task<LocalNotificationAppleServiceScheduleCalendarResult> ScheduleCalendarAsync(
             ScheduleCalendarRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// removePendingNotificationRequests(withIdentifiers:) for the matching id.
-        /// Cancelling an unknown id is a success (idempotent).
+        /// `removePendingNotificationRequests(withIdentifiers:)` wrapper for the
+        /// matching id. Cancelling an unknown id is a success (idempotent).
         /// </summary>
         Task<LocalNotificationAppleServiceCancelPendingResult> CancelPendingAsync(
             CancelPendingRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// removeDeliveredNotifications(withIdentifiers:) for the matching id —
-        /// dismisses an already-delivered notification from Notification Center.
-        /// Unknown id is a success (idempotent).
+        /// `removeDeliveredNotifications(withIdentifiers:)` wrapper for the matching
+        /// id. Dismisses an already-delivered notification from Notification Center.
+        /// An unknown id is a success (idempotent).
         /// </summary>
         Task<LocalNotificationAppleServiceCancelDeliveredResult> CancelDeliveredAsync(
             CancelDeliveredRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// getPendingNotificationRequests(completionHandler:). Returns a flattened
-        /// summary of each pending request (id / trigger kind / next fire time); the
-        /// pending list is owned by the OS.
+        /// `getPendingNotificationRequests(completionHandler:)` wrapper. Returns a
+        /// flattened summary of each pending request (id, trigger kind, and next fire
+        /// time); the pending list is owned by the OS.
         /// </summary>
         Task<LocalNotificationAppleServiceListPendingResult> ListPendingAsync(
             ListPendingRequest request,
             BridgeCallContext? context = null);
 
         /// <summary>
-        /// getDeliveredNotifications(completionHandler:). Returns a flattened summary
-        /// of each delivered notification still in Notification Center (id / delivery
-        /// time); the delivered list is owned by the OS.
+        /// `getDeliveredNotifications(completionHandler:)` wrapper. Returns a
+        /// flattened summary of each delivered notification still in Notification
+        /// Center (id and delivery time); the delivered list is owned by the OS.
         /// </summary>
         Task<LocalNotificationAppleServiceListDeliveredResult> ListDeliveredAsync(
             ListDeliveredRequest request,
@@ -126,12 +129,13 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
         /// <summary>
         /// Game-driven: call from
-        /// userNotificationCenter(_:willPresent:withCompletionHandler:). Raises the
-        /// NotificationPresented event. The plugin processes the call as-is and does
+        /// `userNotificationCenter(_:willPresent:withCompletionHandler:)`. Raises the
+        /// notification-presented event. The addon processes the call as-is and does
         /// not judge whether the identifier is one it scheduled (source routing is
-        /// the App's job). The plugin returns no options; the App passes its chosen
-        /// foreground presentation options to the OS completion handler inside its own
-        /// willPresent delegate.
+        /// the game's job). The addon holds no display policy and returns no
+        /// presentation options; the game passes its chosen foreground presentation
+        /// options to the OS completion handler inside its own `willPresent`
+        /// delegate.
         /// </summary>
         Task<LocalNotificationAppleServiceNotifyWillPresentNotificationResult> NotifyWillPresentNotificationAsync(
             NotifyWillPresentNotificationRequest request,
@@ -139,10 +143,11 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
 
         /// <summary>
         /// Game-driven: call from
-        /// userNotificationCenter(_:didReceive:withCompletionHandler:). Raises the
-        /// NotificationOpened event for a notification the user acted on (tap or
-        /// custom action). Carries the raw action identifier and category info; same
-        /// non-judging policy as NotifyWillPresentNotification.
+        /// `userNotificationCenter(_:didReceive:withCompletionHandler:)` for a
+        /// notification the user acted on (tap or custom action). Raises the
+        /// notification-opened event. Carries the notification, whose content holds
+        /// the category identifier, and the raw action identifier; same non-judging
+        /// policy as `NotifyWillPresentNotification`.
         /// </summary>
         Task<LocalNotificationAppleServiceNotifyDidReceiveResponseResult> NotifyDidReceiveResponseAsync(
             NotifyDidReceiveResponseRequest request,

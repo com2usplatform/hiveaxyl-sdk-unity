@@ -10,20 +10,17 @@
 #nullable enable
 
 using System.Runtime.InteropServices;
-using Hive.Axyl.Core;
 
 namespace Hive.Axyl.Storage
 {
     /// <summary>
     /// Registers the native <c>SecureStorage</c> plugin with Core's bridge
     /// dispatcher so <see cref="ISecureStorageBridge"/> calls reach the native
-    /// implementation. Called automatically when the SDK plugin that wraps this
-    /// service is created, including through its <c>HiveBootstrap</c> builder
-    /// registration, so there is no need to call <see cref="Register()"/> yourself.
-    /// A repeat call replaces the native plugin with a new instance and discards
-    /// its state.
+    /// implementation. The SDK plugin that wraps this service calls it from its
+    /// constructor. A repeat call replaces the native plugin with a new instance
+    /// and discards its state.
     /// </summary>
-    public static class SecureStorage
+    internal static class SecureStorage
     {
         private const string RegisterSymbol = "Hive_Axyl_SecureStorage_Register";
 
@@ -36,40 +33,28 @@ namespace Hive.Axyl.Storage
             using var plugin = new UnityEngine.AndroidJavaClass("com.com2usplatform.hiveaxyl.storage.SecureStoragePlugin");
             plugin.CallStatic("register", appId);
         }
-#elif UNITY_STANDALONE_OSX || UNITY_STANDALONE_WIN
+#elif (UNITY_STANDALONE_OSX || UNITY_STANDALONE_WIN) && !UNITY_EDITOR
         [DllImport("HiveAxylStorage", EntryPoint = RegisterSymbol)]
         private static extern void NativeRegister([MarshalAs(UnmanagedType.LPUTF8Str)] string appId);
 #else
-        // This service has no native plugin for this build platform:
-        // registration is a no-op so Register() compiles without binding a
-        // native symbol the platform never ships. Bridge calls return a Failure
-        // result because no native plugin is registered.
+        // This service has no native plugin for this build platform, and the
+        // Editor never registers one: registration is a no-op so Register()
+        // compiles without binding a native symbol the platform never ships.
+        // Bridge calls return a Failure result because no native plugin is
+        // registered.
         private static void NativeRegister(string appId)
         {
         }
 #endif
 
         /// <summary>
-        /// Registers the native plugin scoped to <paramref name="appId"/>. Used by the
-        /// generated port registration, which resolves the id from the registry being
-        /// assembled — safe inside the bootstrap closure. A repeat call replaces the
-        /// native plugin and discards its state.
+        /// Registers the native plugin scoped to <paramref name="appId"/>, which the
+        /// generated port registration resolved from the registry being assembled.
+        /// A repeat call replaces the native plugin and discards its state.
         /// </summary>
         internal static void Register(string appId)
         {
             NativeRegister(appId);
-        }
-
-        /// <summary>
-        /// Registers the native plugin with its default adapter, resolving
-        /// <c>CoreConfig.App.AppId</c> from the initialized <see cref="HiveCore"/>. Call
-        /// only after <c>HiveBootstrap.Initialize</c> has returned; inside its closure the
-        /// static core is not yet published and this throws. A repeat call replaces the
-        /// native plugin and discards its state.
-        /// </summary>
-        public static void Register()
-        {
-            Register(HiveCore.Resolve<CoreConfig>().App.AppId);
         }
     }
 }

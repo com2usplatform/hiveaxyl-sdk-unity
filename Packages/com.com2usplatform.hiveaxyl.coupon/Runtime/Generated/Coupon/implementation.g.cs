@@ -110,28 +110,30 @@ namespace Hive.Axyl.Coupon
                             return new CouponRedeemCouponResult.CouponExpired(parsed.Body);
                         case "coupon_group_limit_exceeded":
                             return new CouponRedeemCouponResult.CouponGroupLimitExceeded(parsed.Body);
+                        case "coupon_resource_not_found":
+                            return new CouponRedeemCouponResult.CouponResourceNotFound(parsed.Body);
                         case "coupon_total_limit_exceeded":
                             return new CouponRedeemCouponResult.CouponTotalLimitExceeded(parsed.Body);
                         case "bad_request":
-                        case "forbidden":
-                        case "internal_error":
                         case "invalid_parameter":
-                        case "method_not_allowed":
-                        case "missing_app_id":
                         case "missing_field":
-                        case "rate_limit_exceeded":
-                        case "resource_conflict":
-                        case "resource_not_found":
-                        case "service_unavailable":
-                        case "token_expired":
+                        case "missing_app_id":
                         case "unauthorized":
+                        case "token_expired":
+                        case "forbidden":
+                        case "resource_not_found":
+                        case "method_not_allowed":
+                        case "resource_conflict":
                         case "unprocessable_content":
+                        case "rate_limit_exceeded":
+                        case "internal_error":
+                        case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new CouponRedeemCouponResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

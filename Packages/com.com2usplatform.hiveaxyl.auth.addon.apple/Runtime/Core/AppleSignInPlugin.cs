@@ -18,11 +18,12 @@ namespace Hive.Axyl.Auth.Addon.Apple
     /// <remarks>
     /// The iOS/macOS native adapter (<c>AppleSignInServiceNativeAdapterDefault</c>)
     /// lives in the HiveAxylAuthAddonApple Swift package and is bundled with this
-    /// addon. Constructing this plugin calls <see cref="AppleSignInService.Register"/>,
-    /// which registers that adapter with the native dispatcher; the generated bridge
-    /// then dispatches each call through Core's <c>INativeBridge</c> and parses the
-    /// native response envelope into the typed result. On non-Apple build targets the dispatcher
-    /// has no registered plugin, so calls surface as a Failure rather than throwing.
+    /// addon. <c>AddAppleSignIn()</c> registers that adapter with the native
+    /// dispatcher; the generated bridge then dispatches each call through Core's
+    /// <c>INativeBridge</c> and parses the native response envelope into the typed
+    /// result. In the Editor and on non-Apple targets <c>AddAppleSignIn</c> registers
+    /// nothing, so <c>HiveCore.Resolve</c> throws <c>RegistrationNotFoundException</c>;
+    /// guard with <c>TryResolve</c>.
     /// <para>
     /// This plugin owns the single-session policy and programmatic
     /// cancellation, mirroring <c>WebAuthSessionPlugin</c>: only one
@@ -46,11 +47,13 @@ namespace Hive.Axyl.Auth.Addon.Apple
         // CancellationToken propagation and CancelCurrentSession.
         private CancellationTokenSource? m_activeSession;
 
-        public AppleSignInPlugin()
+        // Only the generated AddAppleSignIn constructs this plugin, so its platform
+        // check also covers the native registration.
+        internal AppleSignInPlugin()
             : this(new AppleSignInServiceBridge())
         {
             // Register the native Apple plugin with the dispatcher so bridge calls
-            // reach it. Idempotent — safe to construct this plugin repeatedly.
+            // reach it.
             AppleSignInService.Register();
         }
 
@@ -60,11 +63,10 @@ namespace Hive.Axyl.Auth.Addon.Apple
         }
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">Thrown when <c>NonceHash</c> is null/empty
         /// or when <c>RequestedScopes</c> contains <see cref="RequestedScope.Unspecified"/>
         /// (fail-fast — App-side construction error, not a runtime failure).</exception>
-        public async Task<AppleSignInServiceLoginResult> LoginAsync(
+        public Task<AppleSignInServiceLoginResult> LoginAsync(
             AppleSignInServiceLoginRequest request,
             CancellationToken ct = default)
         {
@@ -95,6 +97,14 @@ namespace Hive.Axyl.Auth.Addon.Apple
                 }
             }
 
+            // Validation above throws synchronously; only the session runs async.
+            return LoginInSessionAsync(request, ct);
+        }
+
+        private async Task<AppleSignInServiceLoginResult> LoginInSessionAsync(
+            AppleSignInServiceLoginRequest request,
+            CancellationToken ct)
+        {
             CancellationTokenSource session;
             lock (m_sessionLock)
             {

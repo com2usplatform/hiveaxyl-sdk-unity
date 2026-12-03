@@ -35,15 +35,14 @@ namespace Hive.Axyl.Auth.Addon.Steam
 
         /// <summary>
         /// Creates a <see cref="SteamPlugin"/> wired to the given <see cref="IDispatcher"/>
-        /// and the platform-appropriate Steamworks context. Register via
-        /// <c>HiveBootstrap.Initialize(config, b =&gt; b.AddSteamAuth())</c> and resolve
-        /// <see cref="ISteamPlugin"/>.
+        /// and the platform-appropriate Steamworks context. Only the generated
+        /// <c>AddSteamAuth</c> constructs it.
         /// </summary>
         /// <param name="dispatcher">The SDK's main-thread dispatcher.</param>
         // Design note: the generated AddSteamAuth registration passes the dispatcher
         // resolved from the registry (r.Resolve<IDispatcher>()), so construction never
         // touches the not-yet-initialized static HiveCore.
-        public SteamPlugin(IDispatcher dispatcher)
+        internal SteamPlugin(IDispatcher dispatcher)
             : this(new SteamServiceBridgeImpl(SteamworksContext.CreateDefault(), dispatcher))
         {
         }
@@ -60,13 +59,26 @@ namespace Hive.Axyl.Auth.Addon.Steam
         public Task<SteamServiceGetAuthTicketForWebApiResult> GetAuthTicketForWebApiAsync(
             GetAuthTicketForWebApiRequest request,
             CancellationToken ct = default)
-            => m_bridge.GetAuthTicketForWebApiAsync(request, new BridgeCallContext { Token = ct });
+            => m_bridge.GetAuthTicketForWebApiAsync(Required(request), new BridgeCallContext { Token = ct });
 
         /// <inheritdoc/>
-        public void ReleaseTicket(string ticketHex)
-            => (m_bridge as ISteamTicketReleaser)?.ReleaseTicket(ticketHex);
+        public void ReleaseTicket(ReleaseTicketRequest request)
+        {
+            // Checked here, not only in the bridge, so a bad request is rejected
+            // whatever bridge the plugin wraps.
+            if (Required(request).TicketHex == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(request), "request.TicketHex must not be null.");
+            }
+
+            (m_bridge as ISteamTicketReleaser)?.ReleaseTicket(request);
+        }
 
         /// <inheritdoc/>
         public void Dispose() => (m_bridge as IDisposable)?.Dispose();
+
+        private static T Required<T>(T request) where T : class
+            => request ?? throw new ArgumentNullException(nameof(request));
     }
 }

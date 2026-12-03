@@ -20,8 +20,14 @@ namespace Hive.Axyl.Mailbox
     [Serializable]
     public partial class AcceptedResponseData
     {
+        /// <summary>
+        /// ID of the mail whose request was accepted
+        /// </summary>
         public string? MailId { get; set; } = null;
 
+        /// <summary>
+        /// Time at which the server accepted the asynchronous request
+        /// </summary>
         public System.DateTimeOffset? AcceptedAt { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -91,6 +97,8 @@ namespace Hive.Axyl.Mailbox
         ///
         /// - The kind of attachment data defined by the game
         /// - Used to distinguish types such as items, coupons, and currency
+        ///
+        /// Server API constraints: at least 0 characters, at most 30 characters (`minLength: 0`, `maxLength: 30`).
         /// </summary>
         public string AttachmentType { get; set; } = "DEFAULT";
 
@@ -98,6 +106,8 @@ namespace Hive.Axyl.Mailbox
         /// Attachment data identifier ID
         ///
         /// - Value used to identify game content data
+        ///
+        /// Server API constraints: at least 0 characters, at most 100 characters (`minLength: 0`, `maxLength: 100`).
         /// </summary>
         public string ReferenceId { get; set; } = string.Empty;
 
@@ -106,6 +116,8 @@ namespace Hive.Axyl.Mailbox
         ///
         /// - The number of attachment data to grant
         /// - Used when defining item grant quantity or currency grant amount
+        ///
+        /// Server API constraints: at least 1 (`minimum: 1`).
         /// </summary>
         public int Quantity { get; set; } = 0;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -182,10 +194,13 @@ namespace Hive.Axyl.Mailbox
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            if (NextCursor != null) { w.WritePropertyName("nextCursor"); w.WriteValue(NextCursor); }
+            w.WritePropertyName("nextCursor");
+            if (NextCursor == null) { w.WriteNull(); } else { w.WriteValue(NextCursor); }
             if (HasNext != null) { w.WritePropertyName("hasNext"); w.WriteValue(HasNext.Value); }
-            if (PreviousCursor != null) { w.WritePropertyName("previousCursor"); w.WriteValue(PreviousCursor); }
-            if (HasPrevious != null) { w.WritePropertyName("hasPrevious"); w.WriteValue(HasPrevious.Value); }
+            w.WritePropertyName("previousCursor");
+            if (PreviousCursor == null) { w.WriteNull(); } else { w.WriteValue(PreviousCursor); }
+            w.WritePropertyName("hasPrevious");
+            if (HasPrevious == null) { w.WriteNull(); } else { w.WriteValue(HasPrevious.Value); }
             w.WriteEndObject();
         }
 
@@ -311,10 +326,27 @@ namespace Hive.Axyl.Mailbox
     [Serializable]
     public partial class DeletedReceivedMailResponseData
     {
+        /// <summary>
+        /// Received mail ID
+        ///
+        /// - Unique ID of the deleted received mail
+        /// - Used for received mail identification and subsequent confirmation
+        /// </summary>
         public string? MailRecipientId { get; set; } = null;
 
+        /// <summary>
+        /// Mail ID
+        ///
+        /// - Mail ID referenced by the deleted received mail
+        /// - Used to identify the original mail
+        /// </summary>
         public string? MailId { get; set; } = null;
 
+        /// <summary>
+        /// Deletion processing time
+        ///
+        /// - UTC time at which the server processed the received mail deletion
+        /// </summary>
         public System.DateTimeOffset? DeletedAt { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -381,8 +413,16 @@ namespace Hive.Axyl.Mailbox
     [Serializable]
     public partial class DeletedSentMailResponseData
     {
+        /// <summary>
+        /// Mail ID
+        /// </summary>
         public string? MailId { get; set; } = null;
 
+        /// <summary>
+        /// Deletion processing time
+        ///
+        /// - UTC time at which the server processed the mail deletion
+        /// </summary>
         public System.DateTimeOffset? DeletedAt { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -492,15 +532,14 @@ namespace Hive.Axyl.Mailbox
     {
         public string MailRecipientId { get; set; } = string.Empty;
 
-        public LanguageCode Language { get; set; } = default;
+        public LanguageCodeValue Language { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
             w.WritePropertyName("mailRecipientId");
             w.WriteValue(MailRecipientId);
-            w.WritePropertyName("language");
-            w.WriteValue(LanguageCodeWire.ToWire(Language));
+            if (Language.Value != null) { w.WritePropertyName("language"); w.WriteValue(Language.Value); }
             w.WriteEndObject();
         }
 
@@ -519,7 +558,7 @@ namespace Hive.Axyl.Mailbox
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("mailRecipientId")) { r.Read(); o.MailRecipientId = r.ReadString(); }
-                else if (r.TokenEquals("language")) { r.Read(); o.Language = LanguageCodeWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("language")) { r.Read(); o.Language = new LanguageCodeValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -533,6 +572,18 @@ namespace Hive.Axyl.Mailbox
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (Language.Value == null) return "language";
+            return null;
+        }
     }
 
     [Serializable]
@@ -545,7 +596,7 @@ namespace Hive.Axyl.Mailbox
         /// - Used to select the translation language for the mail title and body
         /// - If no translation data exists for the requested language, the mail's default language data is returned
         /// </summary>
-        public LanguageCode? Language { get; set; } = null;
+        public LanguageCodeValue? Language { get; set; } = null;
 
         /// <summary>
         /// Mailbox category
@@ -555,7 +606,13 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string? MailCategory { get; set; } = null;
 
-        public ReceivedMailSearchRequestMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// The mail body type
+        ///
+        /// - Use it to filter plain-text mail or mail carrying an attachment
+        /// - Omit it to leave the search condition unapplied
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
         /// <summary>
         /// Whether the mail body has been read
@@ -576,33 +633,42 @@ namespace Hive.Axyl.Mailbox
         public bool? AttachmentRead { get; set; } = null;
 
         /// <summary>
-        /// Cursor ID marking the start of retrieval
+        /// Cursor ID the query starts from
         ///
-        /// - Pass the nextCursor from the previous query result
-        /// - When no value is provided, the first page is retrieved
+        /// - With direction=NEXT, pass the nextCursor of the previous query result
+        /// - With direction=PREVIOUS, pass the mailRecipientId of the current page's first item or the previousCursor of a previous PREVIOUS query result. A NEXT response carries no previousCursor
+        /// - Without a value the first page (the newest mail) is queried regardless of direction, answered the same as NEXT
         /// </summary>
         public string? Cursor { get; set; } = null;
 
-        public ReceivedMailSearchRequestDirection? Direction { get; set; } = null;
+        /// <summary>
+        /// Query direction
+        ///
+        /// - NEXT: mail older than the cursor (default)
+        /// - PREVIOUS: mail newer than the cursor
+        /// </summary>
+        public ReceivedMailSearchRequestDirectionValue? Direction { get; set; } = null;
 
         /// <summary>
         /// Retrieval count
         ///
         /// - Used to adjust the page size
         /// - The default value is used if no value is provided
+        ///
+        /// Server API constraints: at least 1, at most 50 (`minimum: 1`, `maximum: 50`).
         /// </summary>
         public int Size { get; set; } = 10;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(LanguageCodeWire.ToWire(Language.Value)); }
+            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(Language.Value.Value!); }
             if (MailCategory != null) { w.WritePropertyName("mailCategory"); w.WriteValue(MailCategory); }
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(ReceivedMailSearchRequestMailContentTypeWire.ToWire(MailContentType.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
             if (TextRead != null) { w.WritePropertyName("textRead"); w.WriteValue(TextRead.Value); }
             if (AttachmentRead != null) { w.WritePropertyName("attachmentRead"); w.WriteValue(AttachmentRead.Value); }
             if (Cursor != null) { w.WritePropertyName("cursor"); w.WriteValue(Cursor); }
-            if (Direction != null) { w.WritePropertyName("direction"); w.WriteValue(ReceivedMailSearchRequestDirectionWire.ToWire(Direction.Value)); }
+            if (Direction != null) { w.WritePropertyName("direction"); w.WriteValue(Direction.Value.Value!); }
             w.WritePropertyName("size");
             w.WriteValue((long)Size);
             w.WriteEndObject();
@@ -622,13 +688,13 @@ namespace Hive.Axyl.Mailbox
             var o = new GetReceivedMailsRequest();
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
-                if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = LanguageCodeWire.FromWire(r.ReadString()); } }
+                if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = new LanguageCodeValue(r.ReadString()); } }
                 else if (r.TokenEquals("mailCategory")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailCategory = r.ReadString(); } }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = ReceivedMailSearchRequestMailContentTypeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
                 else if (r.TokenEquals("textRead")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.TextRead = r.ReadBool(); } }
                 else if (r.TokenEquals("attachmentRead")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AttachmentRead = r.ReadBool(); } }
                 else if (r.TokenEquals("cursor")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Cursor = r.ReadString(); } }
-                else if (r.TokenEquals("direction")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Direction = ReceivedMailSearchRequestDirectionWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("direction")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Direction = new ReceivedMailSearchRequestDirectionValue(r.ReadString()); } }
                 else if (r.TokenEquals("size")) { r.Read(); o.Size = (int)r.ReadInt64(); }
                 else { r.Read(); r.Skip(); }
             }
@@ -643,6 +709,20 @@ namespace Hive.Axyl.Mailbox
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (Language.HasValue && Language.Value.Value == null) return "language";
+            if (MailContentType.HasValue && MailContentType.Value.Value == null) return "mailContentType";
+            if (Direction.HasValue && Direction.Value.Value == null) return "direction";
+            return null;
+        }
     }
 
     [Serializable]
@@ -654,12 +734,28 @@ namespace Hive.Axyl.Mailbox
         /// - Mailbox category value to retrieve
         /// - Used to retrieve only mail of a specific category
         /// - The default value is used if no value is provided
+        ///
+        /// Server API constraints: at least 0 characters, at most 64 characters (`minLength: 0`, `maxLength: 64`).
         /// </summary>
         public string MailCategory { get; set; } = "DEFAULT";
 
-        public SentMailSearchRequestMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// Mail content type
+        ///
+        /// - Body type condition of the mail to retrieve
+        /// - Used to filter plain text mail or mail with attachments
+        /// - Retrieves all types if no value is provided
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
-        public SentMailSearchRequestMailStatus? MailStatus { get; set; } = null;
+        /// <summary>
+        /// Mail status
+        ///
+        /// - Mail status condition to retrieve
+        /// - Used to filter the list based on the current status of the mail
+        /// - Retrieves all statuses if no value is provided
+        /// </summary>
+        public MailStatusValue? MailStatus { get; set; } = null;
 
         /// <summary>
         /// Cursor ID as the retrieval start point
@@ -675,6 +771,8 @@ namespace Hive.Axyl.Mailbox
         ///
         /// - Used to adjust the page size
         /// - The default value is used if no value is provided
+        ///
+        /// Server API constraints: at least 1, at most 50 (`minimum: 1`, `maximum: 50`).
         /// </summary>
         public int Size { get; set; } = 10;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -683,8 +781,8 @@ namespace Hive.Axyl.Mailbox
             w.WriteStartObject();
             w.WritePropertyName("mailCategory");
             w.WriteValue(MailCategory);
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(SentMailSearchRequestMailContentTypeWire.ToWire(MailContentType.Value)); }
-            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(SentMailSearchRequestMailStatusWire.ToWire(MailStatus.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
+            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailStatus.Value.Value!); }
             if (Cursor != null) { w.WritePropertyName("cursor"); w.WriteValue(Cursor); }
             w.WritePropertyName("size");
             w.WriteValue((long)Size);
@@ -706,8 +804,8 @@ namespace Hive.Axyl.Mailbox
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("mailCategory")) { r.Read(); o.MailCategory = r.ReadString(); }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = SentMailSearchRequestMailContentTypeWire.FromWire(r.ReadString()); } }
-                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = SentMailSearchRequestMailStatusWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
+                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = new MailStatusValue(r.ReadString()); } }
                 else if (r.TokenEquals("cursor")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Cursor = r.ReadString(); } }
                 else if (r.TokenEquals("size")) { r.Read(); o.Size = (int)r.ReadInt64(); }
                 else { r.Read(); r.Skip(); }
@@ -723,6 +821,19 @@ namespace Hive.Axyl.Mailbox
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (MailContentType.HasValue && MailContentType.Value.Value == null) return "mailContentType";
+            if (MailStatus.HasValue && MailStatus.Value.Value == null) return "mailStatus";
+            return null;
+        }
     }
 
     /// <summary>
@@ -742,9 +853,20 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string MailCategory { get; set; } = "DEFAULT";
 
-        public MailMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// Mail body type
+        ///
+        /// - Distinguishes a text mail from one with attachments
+        /// - Decides whether `attachments` is used
+        /// - For `ATTACHMENT`, the attachment data is reference information identifying game content
+        /// - The mailbox system does not itself deliver or grant the attached content
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
-        public MailSenderType? SenderType { get; set; } = null;
+        /// <summary>
+        /// Sender type
+        /// </summary>
+        public SenderTypeValue? SenderType { get; set; } = null;
 
         /// <summary>
         /// Sender identifier
@@ -757,16 +879,24 @@ namespace Hive.Axyl.Mailbox
         /// - The name shown for the sender on the mail screen
         /// - `senderId` identifies the sending principal; `senderDisplayName` is what the player sees
         /// - Stored as it was at send time, so a later change to the sender's display name does not reach mail already sent
+        ///
+        /// Server API constraints: at most 100 characters (`maxLength: 100`).
         /// </summary>
         public string? SenderDisplayName { get; set; } = null;
 
-        public MailRecipientScope? RecipientScope { get; set; } = null;
+        /// <summary>
+        /// Mail recipient scope
+        ///
+        /// - Defines the scope of the send
+        /// - Decides whether `recipientPlayerIds` is used
+        /// </summary>
+        public RecipientScopeValue? RecipientScope { get; set; } = null;
 
         /// <summary>
         /// Recipient player list
         ///
         /// - The `playerId` list the mail was sent to
-        /// - Null for a broadcast mail (`recipientScope=BROADCAST`)
+        /// - An empty array in the received-mail responses, which do not expose the other recipients
         /// </summary>
         public IReadOnlyList<long>? RecipientPlayerIds { get; set; } = null;
 
@@ -784,6 +914,8 @@ namespace Hive.Axyl.Mailbox
         /// - The mail content delivered to the user
         /// - Text displayed on the mail detail screen
         /// - Used to deliver notice messages or reward descriptions
+        ///
+        /// Server API constraints: at most 1000 characters (`maxLength: 1000`).
         /// </summary>
         public string? Body { get; set; } = null;
 
@@ -793,7 +925,7 @@ namespace Hive.Axyl.Mailbox
         /// - The default language code of the mail data
         /// - Used as the default display language when there is no multilingual translation data
         /// </summary>
-        public LanguageCode? Language { get; set; } = null;
+        public LanguageCodeValue? Language { get; set; } = null;
 
         /// <summary>
         /// Mail policy data
@@ -813,7 +945,14 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public System.DateTimeOffset? ExpiresAt { get; set; } = null;
 
-        public MailMailStatus? MailStatus { get; set; } = null;
+        /// <summary>
+        /// Mail status
+        ///
+        /// - The current status value of the mail
+        /// - Used to distinguish statuses such as sent, revoked, and expired
+        /// - Used as the basis for determining mail validity
+        /// </summary>
+        public MailStatusValue? MailStatus { get; set; } = null;
 
         /// <summary>
         /// Mail close time
@@ -829,6 +968,15 @@ namespace Hive.Axyl.Mailbox
         public System.DateTimeOffset? CreatedAt { get; set; } = null;
 
         /// <summary>
+        /// Dispatch completion time
+        ///
+        /// - UTC time at which MailRecipient creation finished for every recipient of the mail and dispatch completed
+        /// - A per-mailId value; for each recipient's arrival time see deliveredAt on the received mail
+        /// - null until dispatch completes
+        /// </summary>
+        public System.DateTimeOffset? DispatchedAt { get; set; } = null;
+
+        /// <summary>
         /// Mail attachment file list
         /// </summary>
         public IReadOnlyList<MailAttachment>? Attachments { get; set; } = null;
@@ -839,22 +987,24 @@ namespace Hive.Axyl.Mailbox
             if (MailId != null) { w.WritePropertyName("mailId"); w.WriteValue(MailId); }
             w.WritePropertyName("mailCategory");
             w.WriteValue(MailCategory);
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailMailContentTypeWire.ToWire(MailContentType.Value)); }
-            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(MailSenderTypeWire.ToWire(SenderType.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
+            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(SenderType.Value.Value!); }
             if (SenderId != null) { w.WritePropertyName("senderId"); w.WriteValue(SenderId); }
             if (SenderDisplayName != null) { w.WritePropertyName("senderDisplayName"); w.WriteValue(SenderDisplayName); }
-            if (RecipientScope != null) { w.WritePropertyName("recipientScope"); w.WriteValue(MailRecipientScopeWire.ToWire(RecipientScope.Value)); }
+            if (RecipientScope != null) { w.WritePropertyName("recipientScope"); w.WriteValue(RecipientScope.Value.Value!); }
             if (RecipientPlayerIds != null) { w.WritePropertyName("recipientPlayerIds"); w.WriteStartArray(); foreach (var __e in RecipientPlayerIds) { w.WriteValue((long)__e); } w.WriteEndArray(); }
             if (Title != null) { w.WritePropertyName("title"); w.WriteValue(Title); }
             if (Body != null) { w.WritePropertyName("body"); w.WriteValue(Body); }
-            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(LanguageCodeWire.ToWire(Language.Value)); }
+            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(Language.Value.Value!); }
             w.WritePropertyName("mailExtension");
             if (MailExtension == null) { w.WriteNull(); } else { w.WriteValue(MailExtension); }
             if (ExpiresAt != null) { w.WritePropertyName("expiresAt"); w.WriteValue(((System.DateTimeOffset)ExpiresAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
-            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailMailStatusWire.ToWire(MailStatus.Value)); }
+            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailStatus.Value.Value!); }
             w.WritePropertyName("closedAt");
             if (ClosedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)ClosedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (CreatedAt != null) { w.WritePropertyName("createdAt"); w.WriteValue(((System.DateTimeOffset)CreatedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
+            w.WritePropertyName("dispatchedAt");
+            if (DispatchedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)DispatchedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             w.WritePropertyName("attachments");
             if (Attachments == null) { w.WriteNull(); } else { w.WriteStartArray(); foreach (var __e in Attachments) { __e.WriteTo(w); } w.WriteEndArray(); }
             w.WriteEndObject();
@@ -876,20 +1026,21 @@ namespace Hive.Axyl.Mailbox
             {
                 if (r.TokenEquals("mailId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailId = r.ReadString(); } }
                 else if (r.TokenEquals("mailCategory")) { r.Read(); o.MailCategory = r.ReadString(); }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = MailMailContentTypeWire.FromWire(r.ReadString()); } }
-                else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = MailSenderTypeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
+                else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = new SenderTypeValue(r.ReadString()); } }
                 else if (r.TokenEquals("senderId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderId = r.ReadString(); } }
                 else if (r.TokenEquals("senderDisplayName")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderDisplayName = r.ReadString(); } }
-                else if (r.TokenEquals("recipientScope")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RecipientScope = MailRecipientScopeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("recipientScope")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RecipientScope = new RecipientScopeValue(r.ReadString()); } }
                 else if (r.TokenEquals("recipientPlayerIds")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<long>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(r.ReadInt64()); } } o.RecipientPlayerIds = __l; } }
                 else if (r.TokenEquals("title")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Title = r.ReadString(); } }
                 else if (r.TokenEquals("body")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Body = r.ReadString(); } }
-                else if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = LanguageCodeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = new LanguageCodeValue(r.ReadString()); } }
                 else if (r.TokenEquals("mailExtension")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailExtension = r.ReadString(); } }
                 else if (r.TokenEquals("expiresAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ExpiresAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
-                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = MailMailStatusWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = new MailStatusValue(r.ReadString()); } }
                 else if (r.TokenEquals("closedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ClosedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("createdAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.CreatedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
+                else if (r.TokenEquals("dispatchedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DispatchedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("attachments")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<MailAttachment>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(MailAttachment.FromJson(r)); } } o.Attachments = __l; } }
                 else { r.Read(); r.Skip(); }
             }
@@ -995,18 +1146,53 @@ namespace Hive.Axyl.Mailbox
     [Serializable]
     public partial class MailRecipientResponseData
     {
+        /// <summary>
+        /// Received mail ID
+        ///
+        /// - Unique ID of the received mail, created per recipient
+        /// - Used to identify a received mail and for per-recipient requests such as marking it read
+        /// </summary>
         public string? MailRecipientId { get; set; } = null;
 
         public Mail? Mail { get; set; } = null;
 
+        /// <summary>
+        /// Recipient ID
+        /// </summary>
         public long? RecipientPlayerId { get; set; } = null;
 
+        /// <summary>
+        /// Mail arrival time
+        ///
+        /// - UTC time at which the mail arrived in the recipient's mailbox
+        /// - Differs per recipient
+        /// </summary>
         public System.DateTimeOffset? DeliveredAt { get; set; } = null;
 
+        /// <summary>
+        /// Time the mail body was read
+        ///
+        /// - UTC time at which the mail body was marked as read
+        /// - Used to check the read status of the mail body
+        /// - null if body read processing has not been applied
+        /// </summary>
         public System.DateTimeOffset? TextReadAt { get; set; } = null;
 
+        /// <summary>
+        /// Time the mail attachment content was read
+        ///
+        /// - UTC time at which the mail attachment content was marked as read
+        /// - Used to check the read status of the attachment content
+        /// - null if attachment content read processing has not been applied
+        /// </summary>
         public System.DateTimeOffset? AttachmentReadAt { get; set; } = null;
 
+        /// <summary>
+        /// Mail expiration time
+        ///
+        /// - UTC time at which the mail expires
+        /// - Used to determine the mail validity period
+        /// </summary>
         public System.DateTimeOffset? ExpiresAt { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -1085,36 +1271,141 @@ namespace Hive.Axyl.Mailbox
     {
         public string? MailId { get; set; } = null;
 
+        /// <summary>
+        /// Mailbox category
+        ///
+        /// - Category value used to classify mail
+        /// - Mailbox group identifier defined by the game
+        /// - Used to distinguish mail by category when retrieving received mail
+        /// </summary>
         public string MailCategory { get; set; } = "DEFAULT";
 
-        public MailMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// Mail body type
+        ///
+        /// - Distinguishes a text mail from one with attachments
+        /// - Decides whether `attachments` is used
+        /// - For `ATTACHMENT`, the attachment data is reference information identifying game content
+        /// - The mailbox system does not itself deliver or grant the attached content
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
-        public MailSenderType? SenderType { get; set; } = null;
+        /// <summary>
+        /// Sender type
+        /// </summary>
+        public SenderTypeValue? SenderType { get; set; } = null;
 
+        /// <summary>
+        /// Sender identifier
+        /// </summary>
         public string? SenderId { get; set; } = null;
 
+        /// <summary>
+        /// Sender display name
+        ///
+        /// - The name shown for the sender on the mail screen
+        /// - `senderId` identifies the sending principal; `senderDisplayName` is what the player sees
+        /// - Stored as it was at send time, so a later change to the sender's display name does not reach mail already sent
+        ///
+        /// Server API constraints: at most 100 characters (`maxLength: 100`).
+        /// </summary>
         public string? SenderDisplayName { get; set; } = null;
 
-        public MailRecipientScope? RecipientScope { get; set; } = null;
+        /// <summary>
+        /// Mail recipient scope
+        ///
+        /// - Defines the scope of the send
+        /// - Decides whether `recipientPlayerIds` is used
+        /// </summary>
+        public RecipientScopeValue? RecipientScope { get; set; } = null;
 
+        /// <summary>
+        /// Recipient player list
+        ///
+        /// - The `playerId` list the mail was sent to
+        /// - An empty array in the received-mail responses, which do not expose the other recipients
+        /// </summary>
         public IReadOnlyList<long>? RecipientPlayerIds { get; set; } = null;
 
+        /// <summary>
+        /// Mail title
+        ///
+        /// - The mail title shown to the user
+        /// - Text displayed on the mail list and detail screens
+        /// </summary>
         public string? Title { get; set; } = null;
 
+        /// <summary>
+        /// Mail body
+        ///
+        /// - The mail content delivered to the user
+        /// - Text displayed on the mail detail screen
+        /// - Used to deliver notice messages or reward descriptions
+        ///
+        /// Server API constraints: at most 1000 characters (`maxLength: 1000`).
+        /// </summary>
         public string? Body { get; set; } = null;
 
-        public LanguageCode? Language { get; set; } = null;
+        /// <summary>
+        /// Mail default language
+        ///
+        /// - The default language code of the mail data
+        /// - Used as the default display language when there is no multilingual translation data
+        /// </summary>
+        public LanguageCodeValue? Language { get; set; } = null;
 
+        /// <summary>
+        /// Mail policy data
+        ///
+        /// - Mail policy information defined by the game
+        /// - Used to store conditions such as mail exposure conditions or claim conditions
+        /// - The server does not interpret this value and stores it as a string
+        /// </summary>
         public string? MailExtension { get; set; } = null;
 
+        /// <summary>
+        /// Mail expiration time
+        ///
+        /// - UTC time at which the mail expires
+        /// - Used to determine whether mail retrieval and claiming are restricted after expiration
+        /// - Used to define the mail validity period
+        /// </summary>
         public System.DateTimeOffset? ExpiresAt { get; set; } = null;
 
-        public MailMailStatus? MailStatus { get; set; } = null;
+        /// <summary>
+        /// Mail status
+        ///
+        /// - The current status value of the mail
+        /// - Used to distinguish statuses such as sent, revoked, and expired
+        /// - Used as the basis for determining mail validity
+        /// </summary>
+        public MailStatusValue? MailStatus { get; set; } = null;
 
+        /// <summary>
+        /// Mail close time
+        ///
+        /// - UTC time at which the mail status changed to EXPIRED or REVOKED
+        /// - null if the mail is in the ACTIVE status
+        /// </summary>
         public System.DateTimeOffset? ClosedAt { get; set; } = null;
 
+        /// <summary>
+        /// Mail creation time (UTC)
+        /// </summary>
         public System.DateTimeOffset? CreatedAt { get; set; } = null;
 
+        /// <summary>
+        /// Dispatch completion time
+        ///
+        /// - UTC time at which MailRecipient creation finished for every recipient of the mail and dispatch completed
+        /// - A per-mailId value; for each recipient's arrival time see deliveredAt on the received mail
+        /// - null until dispatch completes
+        /// </summary>
+        public System.DateTimeOffset? DispatchedAt { get; set; } = null;
+
+        /// <summary>
+        /// Mail attachment file list
+        /// </summary>
         public IReadOnlyList<MailAttachment>? Attachments { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -1127,22 +1418,24 @@ namespace Hive.Axyl.Mailbox
             if (MailId != null) { w.WritePropertyName("mailId"); w.WriteValue(MailId); }
             w.WritePropertyName("mailCategory");
             w.WriteValue(MailCategory);
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailMailContentTypeWire.ToWire(MailContentType.Value)); }
-            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(MailSenderTypeWire.ToWire(SenderType.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
+            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(SenderType.Value.Value!); }
             if (SenderId != null) { w.WritePropertyName("senderId"); w.WriteValue(SenderId); }
             if (SenderDisplayName != null) { w.WritePropertyName("senderDisplayName"); w.WriteValue(SenderDisplayName); }
-            if (RecipientScope != null) { w.WritePropertyName("recipientScope"); w.WriteValue(MailRecipientScopeWire.ToWire(RecipientScope.Value)); }
+            if (RecipientScope != null) { w.WritePropertyName("recipientScope"); w.WriteValue(RecipientScope.Value.Value!); }
             if (RecipientPlayerIds != null) { w.WritePropertyName("recipientPlayerIds"); w.WriteStartArray(); foreach (var __e in RecipientPlayerIds) { w.WriteValue((long)__e); } w.WriteEndArray(); }
             if (Title != null) { w.WritePropertyName("title"); w.WriteValue(Title); }
             if (Body != null) { w.WritePropertyName("body"); w.WriteValue(Body); }
-            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(LanguageCodeWire.ToWire(Language.Value)); }
+            if (Language != null) { w.WritePropertyName("language"); w.WriteValue(Language.Value.Value!); }
             w.WritePropertyName("mailExtension");
             if (MailExtension == null) { w.WriteNull(); } else { w.WriteValue(MailExtension); }
             if (ExpiresAt != null) { w.WritePropertyName("expiresAt"); w.WriteValue(((System.DateTimeOffset)ExpiresAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
-            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailMailStatusWire.ToWire(MailStatus.Value)); }
+            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailStatus.Value.Value!); }
             w.WritePropertyName("closedAt");
             if (ClosedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)ClosedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (CreatedAt != null) { w.WritePropertyName("createdAt"); w.WriteValue(((System.DateTimeOffset)CreatedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
+            w.WritePropertyName("dispatchedAt");
+            if (DispatchedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)DispatchedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             w.WritePropertyName("attachments");
             if (Attachments == null) { w.WriteNull(); } else { w.WriteStartArray(); foreach (var __e in Attachments) { __e.WriteTo(w); } w.WriteEndArray(); }
             w.WriteEndObject();
@@ -1174,20 +1467,21 @@ namespace Hive.Axyl.Mailbox
                         {
                             if (r.TokenEquals("mailId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailId = r.ReadString(); } }
                             else if (r.TokenEquals("mailCategory")) { r.Read(); o.MailCategory = r.ReadString(); }
-                            else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = MailMailContentTypeWire.FromWire(r.ReadString()); } }
-                            else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = MailSenderTypeWire.FromWire(r.ReadString()); } }
+                            else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
+                            else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = new SenderTypeValue(r.ReadString()); } }
                             else if (r.TokenEquals("senderId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderId = r.ReadString(); } }
                             else if (r.TokenEquals("senderDisplayName")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderDisplayName = r.ReadString(); } }
-                            else if (r.TokenEquals("recipientScope")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RecipientScope = MailRecipientScopeWire.FromWire(r.ReadString()); } }
+                            else if (r.TokenEquals("recipientScope")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RecipientScope = new RecipientScopeValue(r.ReadString()); } }
                             else if (r.TokenEquals("recipientPlayerIds")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<long>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(r.ReadInt64()); } } o.RecipientPlayerIds = __l; } }
                             else if (r.TokenEquals("title")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Title = r.ReadString(); } }
                             else if (r.TokenEquals("body")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Body = r.ReadString(); } }
-                            else if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = LanguageCodeWire.FromWire(r.ReadString()); } }
+                            else if (r.TokenEquals("language")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Language = new LanguageCodeValue(r.ReadString()); } }
                             else if (r.TokenEquals("mailExtension")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailExtension = r.ReadString(); } }
                             else if (r.TokenEquals("expiresAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ExpiresAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
-                            else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = MailMailStatusWire.FromWire(r.ReadString()); } }
+                            else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = new MailStatusValue(r.ReadString()); } }
                             else if (r.TokenEquals("closedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ClosedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                             else if (r.TokenEquals("createdAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.CreatedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
+                            else if (r.TokenEquals("dispatchedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DispatchedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                             else if (r.TokenEquals("attachments")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<MailAttachment>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(MailAttachment.FromJson(r)); } } o.Attachments = __l; } }
                             else { r.Read(); r.Skip(); }
                         }
@@ -1215,15 +1509,18 @@ namespace Hive.Axyl.Mailbox
     {
         public string MailRecipientId { get; set; } = string.Empty;
 
-        public MarkMailRequestTarget Target { get; set; } = default;
+        /// <summary>
+        /// Read-processing target
+        ///
+        /// - Specifies whether to mark the mail body, the attachment content, or all as read
+        /// - The read-processing timestamp field that is set differs depending on the request value
+        /// </summary>
+        public MarkMailRequestTargetValue Target { get; set; } = default;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
         public void WriteTo(IJsonWriter w)
         {
             w.WriteStartObject();
-            w.WritePropertyName("mailRecipientId");
-            w.WriteValue(MailRecipientId);
-            w.WritePropertyName("target");
-            w.WriteValue(MarkMailRequestTargetWire.ToWire(Target));
+            if (Target.Value != null) { w.WritePropertyName("target"); w.WriteValue(Target.Value); }
             w.WriteEndObject();
         }
 
@@ -1242,7 +1539,7 @@ namespace Hive.Axyl.Mailbox
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
             {
                 if (r.TokenEquals("mailRecipientId")) { r.Read(); o.MailRecipientId = r.ReadString(); }
-                else if (r.TokenEquals("target")) { r.Read(); o.Target = MarkMailRequestTargetWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("target")) { r.Read(); o.Target = new MarkMailRequestTargetValue(r.ReadString()); }
                 else { r.Read(); r.Skip(); }
             }
             return o;
@@ -1256,15 +1553,47 @@ namespace Hive.Axyl.Mailbox
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (Target.Value == null) return "target";
+            return null;
+        }
     }
 
     [Serializable]
     public partial class MarkMailResponseData
     {
+        /// <summary>
+        /// Incoming mail ID
+        ///
+        /// - The unique ID of the read-processed incoming mail
+        /// - Used to identify the incoming mail
+        /// </summary>
         public string? MailRecipientId { get; set; } = null;
 
+        /// <summary>
+        /// Time the mail body was read
+        ///
+        /// - UTC time at which the mail body was marked as read
+        /// - Used to check the read status of the mail body
+        /// - null if body read processing has not been applied
+        /// </summary>
         public System.DateTimeOffset? TextReadAt { get; set; } = null;
 
+        /// <summary>
+        /// Time the mail attachment content was read
+        ///
+        /// - UTC time at which the mail attachment content was marked as read
+        /// - Used to check the read status of the attachment content
+        /// - null if attachment content read processing has not been applied
+        /// </summary>
         public System.DateTimeOffset? AttachmentReadAt { get; set; } = null;
 
         public string? Meta { get; set; } = null;
@@ -1275,8 +1604,10 @@ namespace Hive.Axyl.Mailbox
             w.WritePropertyName("data");
             w.WriteStartObject();
             if (MailRecipientId != null) { w.WritePropertyName("mailRecipientId"); w.WriteValue(MailRecipientId); }
-            if (TextReadAt != null) { w.WritePropertyName("textReadAt"); w.WriteValue(((System.DateTimeOffset)TextReadAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
-            if (AttachmentReadAt != null) { w.WritePropertyName("attachmentReadAt"); w.WriteValue(((System.DateTimeOffset)AttachmentReadAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
+            w.WritePropertyName("textReadAt");
+            if (TextReadAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)TextReadAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
+            w.WritePropertyName("attachmentReadAt");
+            if (AttachmentReadAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)AttachmentReadAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             w.WriteEndObject();
             w.WritePropertyName("meta");
             if (Meta == null) { w.WriteNull(); } else { w.WriteRaw(Meta); }
@@ -1392,7 +1723,10 @@ namespace Hive.Axyl.Mailbox
         public long? RecipientPlayerId { get; set; } = null;
 
         /// <summary>
-        /// Mail arrival time (UTC)
+        /// Mail arrival time
+        ///
+        /// - UTC time at which the mail arrived in the recipient's mailbox
+        /// - Differs per recipient
         /// </summary>
         public System.DateTimeOffset? DeliveredAt { get; set; } = null;
 
@@ -1431,7 +1765,14 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string? MailCategory { get; set; } = null;
 
-        public ReceivedMailListItemMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// Mail content type
+        ///
+        /// - The body type of the mail data
+        /// - Used to distinguish plain text mail from mail with attachments
+        /// - Used to determine whether attachment data exists
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
         /// <summary>
         /// Mail title
@@ -1447,7 +1788,10 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string? SenderId { get; set; } = null;
 
-        public ReceivedMailListItemSenderType? SenderType { get; set; } = null;
+        /// <summary>
+        /// Sender type
+        /// </summary>
+        public SenderTypeValue? SenderType { get; set; } = null;
 
         /// <summary>
         /// Sender display name
@@ -1455,6 +1799,8 @@ namespace Hive.Axyl.Mailbox
         /// - The name shown for the sender on the mail screen
         /// - `senderId` identifies the sending principal; `senderDisplayName` is what the player sees
         /// - Stored as it was at send time, so a later change to the sender's display name does not reach mail already sent
+        ///
+        /// Server API constraints: at most 100 characters (`maxLength: 100`).
         /// </summary>
         public string? SenderDisplayName { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1471,10 +1817,10 @@ namespace Hive.Axyl.Mailbox
             if (AttachmentReadAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)AttachmentReadAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (ExpiresAt != null) { w.WritePropertyName("expiresAt"); w.WriteValue(((System.DateTimeOffset)ExpiresAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (MailCategory != null) { w.WritePropertyName("mailCategory"); w.WriteValue(MailCategory); }
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(ReceivedMailListItemMailContentTypeWire.ToWire(MailContentType.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
             if (Title != null) { w.WritePropertyName("title"); w.WriteValue(Title); }
             if (SenderId != null) { w.WritePropertyName("senderId"); w.WriteValue(SenderId); }
-            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(ReceivedMailListItemSenderTypeWire.ToWire(SenderType.Value)); }
+            if (SenderType != null) { w.WritePropertyName("senderType"); w.WriteValue(SenderType.Value.Value!); }
             if (SenderDisplayName != null) { w.WritePropertyName("senderDisplayName"); w.WriteValue(SenderDisplayName); }
             w.WriteEndObject();
         }
@@ -1501,10 +1847,10 @@ namespace Hive.Axyl.Mailbox
                 else if (r.TokenEquals("attachmentReadAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.AttachmentReadAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("expiresAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ExpiresAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("mailCategory")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailCategory = r.ReadString(); } }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = ReceivedMailListItemMailContentTypeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
                 else if (r.TokenEquals("title")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Title = r.ReadString(); } }
                 else if (r.TokenEquals("senderId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderId = r.ReadString(); } }
-                else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = ReceivedMailListItemSenderTypeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("senderType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderType = new SenderTypeValue(r.ReadString()); } }
                 else if (r.TokenEquals("senderDisplayName")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderDisplayName = r.ReadString(); } }
                 else { r.Read(); r.Skip(); }
             }
@@ -1574,6 +1920,49 @@ namespace Hive.Axyl.Mailbox
     }
 
     [Serializable]
+    public partial class ResendMailRequest
+    {
+        public string MailId { get; set; } = string.Empty;
+        /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
+        public void WriteTo(IJsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("mailId");
+            w.WriteValue(MailId);
+            w.WriteEndObject();
+        }
+
+        /// <summary>Serializes this instance to a JSON string.</summary>
+        public string ToJson()
+        {
+            var w = new JsonWriter();
+            WriteTo(w);
+            return w.ToJsonString();
+        }
+
+        /// <summary>Reads an instance from <paramref name="r"/>, whose current token is the object's StartObject.</summary>
+        public static ResendMailRequest FromJson(IJsonReader r)
+        {
+            var o = new ResendMailRequest();
+            while (r.Read() && r.TokenType != JsonTokenType.EndObject)
+            {
+                if (r.TokenEquals("mailId")) { r.Read(); o.MailId = r.ReadString(); }
+                else { r.Read(); r.Skip(); }
+            }
+            return o;
+        }
+
+        /// <summary>Parses an instance from a complete JSON string.</summary>
+        public static ResendMailRequest FromJsonString(string json)
+        {
+            var r = new JsonReader(json);
+            r.Read();
+            return FromJson(r);
+        }
+
+    }
+
+    [Serializable]
     public partial class RevokeMailRequest
     {
         public string MailId { get; set; } = string.Empty;
@@ -1628,6 +2017,8 @@ namespace Hive.Axyl.Mailbox
         /// - Category value used to classify mail
         /// - Mailbox group identifier defined by the game
         /// - Used to distinguish mail by category when retrieving received mail
+        ///
+        /// Server API constraints: at least 0 characters, at most 64 characters (`minLength: 0`, `maxLength: 64`).
         /// </summary>
         public string MailCategory { get; set; } = "DEFAULT";
 
@@ -1637,26 +2028,48 @@ namespace Hive.Axyl.Mailbox
         /// - The name shown for the sender on the mail screen
         /// - `senderId` identifies the sending principal; `senderDisplayName` is what the player sees
         /// - Stored as it was at send time, so a later change to the sender's display name does not reach mail already sent
+        ///
+        /// Server API constraints: at least 0 characters, at most 100 characters (`minLength: 0`, `maxLength: 100`).
         /// </summary>
         public string SenderDisplayName { get; set; } = string.Empty;
 
-        public SendMailRequestRecipientScope RecipientScope { get; set; } = default;
+        /// <summary>
+        /// Mail recipient scope
+        ///
+        /// - Defines the scope of the recipients
+        /// - Decides whether `recipientPlayerIds` is used
+        /// - Only DIRECT is accepted
+        /// - Broadcast mail (BROADCAST) is no longer supported; a request with `recipientScope=BROADCAST` is rejected
+        /// </summary>
+        public RecipientScopeValue RecipientScope { get; set; } = default;
 
         /// <summary>
         /// Recipient player list
         ///
         /// - The `playerId` list that receives the mail
         /// - Required when `recipientScope=DIRECT`
+        ///
+        /// Server API constraints: at least 0 items, at most 100 items (`minItems: 0`, `maxItems: 100`).
         /// </summary>
         public IReadOnlyList<long>? RecipientPlayerIds { get; set; } = null;
 
-        public SendMailRequestMailContentType MailContentType { get; set; } = default;
+        /// <summary>
+        /// Mail content type
+        ///
+        /// - Used to distinguish text mail from mail with attachments
+        /// - Basis value for determining whether attachments is used
+        /// - When ATTACHMENT, attachment data is reference information for identifying game content
+        /// - The mailbox system does not perform actual receipt or grant processing of attachment content
+        /// </summary>
+        public MailContentTypeValue MailContentType { get; set; } = default;
 
         /// <summary>
         /// Mail title
         ///
         /// - The mail title shown to the user
         /// - Text displayed on the mail list and detail screens
+        ///
+        /// Server API constraints: at least 0 characters, at most 300 characters (`minLength: 0`, `maxLength: 300`).
         /// </summary>
         public string Title { get; set; } = string.Empty;
 
@@ -1666,6 +2079,8 @@ namespace Hive.Axyl.Mailbox
         /// - The mail content delivered to the user
         /// - Text displayed on the mail detail screen
         /// - Used to deliver notice messages or reward descriptions
+        ///
+        /// Server API constraints: at least 0 characters, at most 1000 characters (`minLength: 0`, `maxLength: 1000`).
         /// </summary>
         public string Body { get; set; } = string.Empty;
 
@@ -1676,7 +2091,7 @@ namespace Hive.Axyl.Mailbox
         /// - Used as the default language of the mail data
         /// - When there is no title or body data for the recipient's language, the title and body of the default language are used
         /// </summary>
-        public LanguageCode Language { get; set; } = default;
+        public LanguageCodeValue Language { get; set; } = default;
 
         /// <summary>
         /// Mail policy data
@@ -1684,6 +2099,8 @@ namespace Hive.Axyl.Mailbox
         /// - Mail policy information defined by the game
         /// - Used to store conditions such as mail exposure conditions or claim conditions
         /// - The server does not interpret this value and stores it as a string
+        ///
+        /// Server API constraints: at least 0 characters, at most 4096 characters (`minLength: 0`, `maxLength: 4096`).
         /// </summary>
         public string? MailExtension { get; set; } = null;
 
@@ -1705,6 +2122,8 @@ namespace Hive.Axyl.Mailbox
         /// - Used when mailContentType=ATTACHMENT
         /// - The mailbox system does not perform actual grant, receipt, or consumption processing of attachment data
         /// - Validation and grant processing of attachment content are handled by the game server
+        ///
+        /// Server API constraints: at least 0 items, at most 10 items (`minItems: 0`, `maxItems: 10`).
         /// </summary>
         public IReadOnlyList<AttachmentItem>? Attachments { get; set; } = null;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -1715,17 +2134,14 @@ namespace Hive.Axyl.Mailbox
             w.WriteValue(MailCategory);
             w.WritePropertyName("senderDisplayName");
             w.WriteValue(SenderDisplayName);
-            w.WritePropertyName("recipientScope");
-            w.WriteValue(SendMailRequestRecipientScopeWire.ToWire(RecipientScope));
+            if (RecipientScope.Value != null) { w.WritePropertyName("recipientScope"); w.WriteValue(RecipientScope.Value); }
             if (RecipientPlayerIds != null) { w.WritePropertyName("recipientPlayerIds"); w.WriteStartArray(); foreach (var __e in RecipientPlayerIds) { w.WriteValue((long)__e); } w.WriteEndArray(); }
-            w.WritePropertyName("mailContentType");
-            w.WriteValue(SendMailRequestMailContentTypeWire.ToWire(MailContentType));
+            if (MailContentType.Value != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value); }
             w.WritePropertyName("title");
             w.WriteValue(Title);
             w.WritePropertyName("body");
             w.WriteValue(Body);
-            w.WritePropertyName("language");
-            w.WriteValue(LanguageCodeWire.ToWire(Language));
+            if (Language.Value != null) { w.WritePropertyName("language"); w.WriteValue(Language.Value); }
             if (MailExtension != null) { w.WritePropertyName("mailExtension"); w.WriteValue(MailExtension); }
             w.WritePropertyName("expiresAt");
             w.WriteValue(((System.DateTimeOffset)ExpiresAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
@@ -1749,12 +2165,12 @@ namespace Hive.Axyl.Mailbox
             {
                 if (r.TokenEquals("mailCategory")) { r.Read(); o.MailCategory = r.ReadString(); }
                 else if (r.TokenEquals("senderDisplayName")) { r.Read(); o.SenderDisplayName = r.ReadString(); }
-                else if (r.TokenEquals("recipientScope")) { r.Read(); o.RecipientScope = SendMailRequestRecipientScopeWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("recipientScope")) { r.Read(); o.RecipientScope = new RecipientScopeValue(r.ReadString()); }
                 else if (r.TokenEquals("recipientPlayerIds")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<long>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(r.ReadInt64()); } } o.RecipientPlayerIds = __l; } }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); o.MailContentType = SendMailRequestMailContentTypeWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); o.MailContentType = new MailContentTypeValue(r.ReadString()); }
                 else if (r.TokenEquals("title")) { r.Read(); o.Title = r.ReadString(); }
                 else if (r.TokenEquals("body")) { r.Read(); o.Body = r.ReadString(); }
-                else if (r.TokenEquals("language")) { r.Read(); o.Language = LanguageCodeWire.FromWire(r.ReadString()); }
+                else if (r.TokenEquals("language")) { r.Read(); o.Language = new LanguageCodeValue(r.ReadString()); }
                 else if (r.TokenEquals("mailExtension")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailExtension = r.ReadString(); } }
                 else if (r.TokenEquals("expiresAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ExpiresAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("attachments")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { var __l = new System.Collections.Generic.List<AttachmentItem>(); if (r.TokenType == JsonTokenType.StartArray) { while (r.Read() && r.TokenType != JsonTokenType.EndArray) { __l.Add(AttachmentItem.FromJson(r)); } } o.Attachments = __l; } }
@@ -1771,6 +2187,20 @@ namespace Hive.Axyl.Mailbox
             return FromJson(r);
         }
 
+
+        /// <summary>
+        /// Returns the wire name of the first enum value in this object that has no server
+        /// string to send (<c>owner.role</c> for a nested one), or null when every enum value
+        /// has one. A Capability method fails the request with <c>INVALID_ARGUMENT</c> before
+        /// sending it when this is not null.
+        /// </summary>
+        internal string? FindValuelessEnum()
+        {
+            if (RecipientScope.Value == null) return "recipientScope";
+            if (MailContentType.Value == null) return "mailContentType";
+            if (Language.Value == null) return "language";
+            return null;
+        }
     }
 
     /// <summary>
@@ -1803,6 +2233,8 @@ namespace Hive.Axyl.Mailbox
         /// - The name shown for the sender on the mail screen
         /// - `senderId` identifies the sending principal; `senderDisplayName` is what the player sees
         /// - Stored as it was at send time, so a later change to the sender's display name does not reach mail already sent
+        ///
+        /// Server API constraints: at most 100 characters (`maxLength: 100`).
         /// </summary>
         public string? SenderDisplayName { get; set; } = null;
 
@@ -1815,7 +2247,14 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string? MailCategory { get; set; } = null;
 
-        public SentMailListItemMailContentType? MailContentType { get; set; } = null;
+        /// <summary>
+        /// Mail content type
+        ///
+        /// - The body type of the mail data
+        /// - Used to distinguish plain text mail from mail with attachments
+        /// - Used to determine whether attachment data exists
+        /// </summary>
+        public MailContentTypeValue? MailContentType { get; set; } = null;
 
         /// <summary>
         /// Mail title
@@ -1826,7 +2265,14 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         public string? Title { get; set; } = null;
 
-        public SentMailListItemMailStatus? MailStatus { get; set; } = null;
+        /// <summary>
+        /// Mail status
+        ///
+        /// - The current status value of the mail
+        /// - Used to distinguish statuses such as sent, revoked, and expired
+        /// - Used as the basis for determining mail validity
+        /// </summary>
+        public MailStatusValue? MailStatus { get; set; } = null;
 
         /// <summary>
         /// Mail close time
@@ -1845,13 +2291,21 @@ namespace Hive.Axyl.Mailbox
         public System.DateTimeOffset? ExpiresAt { get; set; } = null;
 
         /// <summary>
-        /// Mail send time
+        /// Mail creation time
         ///
         /// - UTC time at which the mail data was created
-        /// - Refers to the time the mail was actually sent
-        /// - Used to check the creation and send time of sent mail
+        /// - When the send request was accepted and the mail was created
         /// </summary>
         public System.DateTimeOffset? CreatedAt { get; set; } = null;
+
+        /// <summary>
+        /// Dispatch completion time
+        ///
+        /// - UTC time at which MailRecipient creation finished for every recipient of the mail and dispatch completed
+        /// - A per-mailId value; for each recipient's arrival time see deliveredAt on the received mail
+        /// - null until dispatch completes
+        /// </summary>
+        public System.DateTimeOffset? DispatchedAt { get; set; } = null;
 
         /// <summary>
         /// First recipient ID
@@ -1879,15 +2333,19 @@ namespace Hive.Axyl.Mailbox
             if (SenderId != null) { w.WritePropertyName("senderId"); w.WriteValue(SenderId); }
             if (SenderDisplayName != null) { w.WritePropertyName("senderDisplayName"); w.WriteValue(SenderDisplayName); }
             if (MailCategory != null) { w.WritePropertyName("mailCategory"); w.WriteValue(MailCategory); }
-            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(SentMailListItemMailContentTypeWire.ToWire(MailContentType.Value)); }
+            if (MailContentType != null) { w.WritePropertyName("mailContentType"); w.WriteValue(MailContentType.Value.Value!); }
             if (Title != null) { w.WritePropertyName("title"); w.WriteValue(Title); }
-            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(SentMailListItemMailStatusWire.ToWire(MailStatus.Value)); }
+            if (MailStatus != null) { w.WritePropertyName("mailStatus"); w.WriteValue(MailStatus.Value.Value!); }
             w.WritePropertyName("closedAt");
             if (ClosedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)ClosedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (ExpiresAt != null) { w.WritePropertyName("expiresAt"); w.WriteValue(((System.DateTimeOffset)ExpiresAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
             if (CreatedAt != null) { w.WritePropertyName("createdAt"); w.WriteValue(((System.DateTimeOffset)CreatedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
-            if (FirstRecipientPlayerId != null) { w.WritePropertyName("firstRecipientPlayerId"); w.WriteValue((long)FirstRecipientPlayerId.Value); }
-            if (RecipientCount != null) { w.WritePropertyName("recipientCount"); w.WriteValue((long)RecipientCount.Value); }
+            w.WritePropertyName("dispatchedAt");
+            if (DispatchedAt == null) { w.WriteNull(); } else { w.WriteValue(((System.DateTimeOffset)DispatchedAt).ToString("o", System.Globalization.CultureInfo.InvariantCulture)); }
+            w.WritePropertyName("firstRecipientPlayerId");
+            if (FirstRecipientPlayerId == null) { w.WriteNull(); } else { w.WriteValue((long)FirstRecipientPlayerId.Value); }
+            w.WritePropertyName("recipientCount");
+            if (RecipientCount == null) { w.WriteNull(); } else { w.WriteValue((long)RecipientCount.Value); }
             w.WriteEndObject();
         }
 
@@ -1909,12 +2367,13 @@ namespace Hive.Axyl.Mailbox
                 else if (r.TokenEquals("senderId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderId = r.ReadString(); } }
                 else if (r.TokenEquals("senderDisplayName")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.SenderDisplayName = r.ReadString(); } }
                 else if (r.TokenEquals("mailCategory")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailCategory = r.ReadString(); } }
-                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = SentMailListItemMailContentTypeWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailContentType")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailContentType = new MailContentTypeValue(r.ReadString()); } }
                 else if (r.TokenEquals("title")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.Title = r.ReadString(); } }
-                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = SentMailListItemMailStatusWire.FromWire(r.ReadString()); } }
+                else if (r.TokenEquals("mailStatus")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.MailStatus = new MailStatusValue(r.ReadString()); } }
                 else if (r.TokenEquals("closedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ClosedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("expiresAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.ExpiresAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("createdAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.CreatedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
+                else if (r.TokenEquals("dispatchedAt")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.DispatchedAt = System.DateTimeOffset.Parse(r.ReadString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind); } }
                 else if (r.TokenEquals("firstRecipientPlayerId")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.FirstRecipientPlayerId = r.ReadInt64(); } }
                 else if (r.TokenEquals("recipientCount")) { r.Read(); if (r.TokenType == JsonTokenType.Null) { r.Skip(); } else { o.RecipientCount = r.ReadInt64(); } }
                 else { r.Read(); r.Skip(); }
@@ -1984,6 +2443,16 @@ namespace Hive.Axyl.Mailbox
 
     }
 
+    public interface IMailAlreadyDispatchedOutcome
+    {
+        string Code => "mail_already_dispatched";
+    }
+
+    public interface IMailNotResendableOutcome
+    {
+        string Code => "mail_not_resendable";
+    }
+
     /// <summary>
     /// Send mail
     /// </summary>
@@ -2006,15 +2475,6 @@ namespace Hive.Axyl.Mailbox
             {
                 Data = data;
                 SetSuccess();
-            }
-        }
-        /// <remarks>Maps to wire outcome code <c>broadcast_mail_not_allowed_for_user</c>.</remarks>
-        public sealed class BroadcastMailNotAllowedForUser : MailboxSendMailResult
-        {
-            public BroadcastMailNotAllowedForUser(string? rawResponse = null)
-                : base(rawResponse)
-            {
-                SetOutcome();
             }
         }
         /// <summary>
@@ -2101,6 +2561,84 @@ namespace Hive.Axyl.Mailbox
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>FAILURE</c>.</remarks>
         public sealed class Failure : MailboxRevokeMailResult, IUntypedProblem
+        {
+            public HiveError Problem { get; }
+
+            public Failure(HiveError problem, string? rawResponse = null)
+                : base(rawResponse)
+            {
+                Problem = problem;
+                SetUntypedProblem(problem);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Resend mail
+    /// </summary>
+    public abstract partial class MailboxResendMailResult : AxylResultBase
+    {
+        private MailboxResendMailResult(string? rawResponse)
+            : base(rawResponse)
+        {
+        }
+
+        /// <summary>
+        /// Operation succeeded
+        /// </summary>
+        public sealed class Success : MailboxResendMailResult
+        {
+            public AcceptedResponseData Data { get; }
+
+            public Success(AcceptedResponseData data, string? rawResponse = null)
+                : base(rawResponse)
+            {
+                Data = data;
+                SetSuccess();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>mail_already_dispatched</c>.</remarks>
+        public sealed class MailAlreadyDispatched : MailboxResendMailResult, IMailAlreadyDispatchedOutcome
+        {
+            public MailAlreadyDispatched(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <remarks>Maps to wire outcome code <c>mail_not_resendable</c>.</remarks>
+        public sealed class MailNotResendable : MailboxResendMailResult, IMailNotResendableOutcome
+        {
+            public MailNotResendable(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
+        /// <summary>
+        /// Unrecognized outcome code
+        /// </summary>
+        /// <remarks>Maps to wire outcome code <c>UNKNOWN</c>.</remarks>
+        public sealed class UnknownOutcome : MailboxResendMailResult, IUnknownOutcome
+        {
+            public string Code { get; }
+
+            /// <inheritdoc />
+            public string RawJson => RawResponse ?? throw new InvalidOperationException(
+                "UnknownOutcome always carries a raw response body.");
+
+            public UnknownOutcome(string code, string? rawResponse)
+                : base(rawResponse ?? throw new ArgumentNullException(nameof(rawResponse)))
+            {
+                Code = code ?? throw new ArgumentNullException(nameof(code));
+                SetOutcome();
+            }
+        }
+        /// <summary>
+        /// Framework runtime failure (carries a HiveError)
+        /// </summary>
+        /// <remarks>Maps to wire outcome code <c>FAILURE</c>.</remarks>
+        public sealed class Failure : MailboxResendMailResult, IUntypedProblem
         {
             public HiveError Problem { get; }
 

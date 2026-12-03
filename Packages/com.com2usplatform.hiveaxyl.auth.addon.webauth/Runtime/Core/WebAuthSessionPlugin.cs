@@ -40,14 +40,14 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
 
         /// <summary>
         /// Creates the plugin with the platform-default external user agent and,
-        /// on Windows standalone, the default loopback redirect agent.
+        /// on Windows standalone, the default loopback redirect agent. Only the
+        /// generated <c>AddWebAuth</c> constructs it.
         /// </summary>
-        public WebAuthSessionPlugin()
+        internal WebAuthSessionPlugin()
             : this(new ExternalUserAgentServiceBridge(), CreateWindowsLoopbackAgent())
         {
             // Register the native plugins with Core's bridge dispatcher so bridge calls
-            // reach them. Idempotent — safe to construct this plugin repeatedly, and a
-            // no-op on a build target the service does not ship to.
+            // reach them. A no-op on a build target the service does not ship to.
             //
             // This is the only path that wires an adapter. AxylPluginLoader's
             // ObjC-runtime scan calls the protocol-required register() hook, which is a
@@ -87,10 +87,9 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
         public IWindowsLoopbackAgent? WindowsLoopback => m_windowsLoopback;
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">Thrown when <c>Url</c> or <c>RedirectUri</c>
         /// is null/empty (fail-fast — App-side construction error, not a runtime failure).</exception>
-        public async Task<ExternalUserAgentServiceOpenResult> OpenAsync(
+        public Task<ExternalUserAgentServiceOpenResult> OpenAsync(
             OpenRequest request,
             CancellationToken ct = default)
         {
@@ -115,6 +114,14 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
                     nameof(request));
             }
 
+            // Validation above throws synchronously; only the session runs async.
+            return OpenInSessionAsync(request, ct);
+        }
+
+        private async Task<ExternalUserAgentServiceOpenResult> OpenInSessionAsync(
+            OpenRequest request,
+            CancellationToken ct)
+        {
             CancellationTokenSource session;
             lock (m_sessionLock)
             {

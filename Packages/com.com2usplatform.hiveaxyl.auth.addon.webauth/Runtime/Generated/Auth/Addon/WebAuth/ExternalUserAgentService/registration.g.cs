@@ -16,13 +16,11 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     /// <summary>
     /// Registers the native <c>ExternalUserAgentService</c> plugin with Core's bridge
     /// dispatcher so <see cref="IExternalUserAgentServiceBridge"/> calls reach the native
-    /// implementation. Called automatically when the SDK plugin that wraps this
-    /// service is created, including through its <c>HiveBootstrap</c> builder
-    /// registration, so there is no need to call <see cref="Register()"/> yourself.
-    /// A repeat call replaces the native plugin with a new instance and discards
-    /// its state.
+    /// implementation. The SDK plugin that wraps this service calls it from its
+    /// constructor. A repeat call replaces the native plugin with a new instance
+    /// and discards its state.
     /// </summary>
-    public static class ExternalUserAgentService
+    internal static class ExternalUserAgentService
     {
         private const string RegisterSymbol = "Hive_Axyl_ExternalUserAgentService_Register";
 
@@ -35,14 +33,15 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
             using var plugin = new UnityEngine.AndroidJavaClass("com.com2usplatform.hiveaxyl.auth.addon.webauth.ExternalUserAgentServicePlugin");
             plugin.CallStatic("register");
         }
-#elif UNITY_STANDALONE_OSX || UNITY_STANDALONE_WIN
+#elif (UNITY_STANDALONE_OSX || UNITY_STANDALONE_WIN) && !UNITY_EDITOR
         [DllImport("HiveAxylAuthAddonWebAuth", EntryPoint = RegisterSymbol)]
         private static extern void NativeRegister();
 #else
-        // This service has no native plugin for this build platform:
-        // registration is a no-op so Register() compiles without binding a
-        // native symbol the platform never ships. Bridge calls return a Failure
-        // result because no native plugin is registered.
+        // This service has no native plugin for this build platform, and the
+        // Editor never registers one: registration is a no-op so Register()
+        // compiles without binding a native symbol the platform never ships.
+        // Bridge calls return a Failure result because no native plugin is
+        // registered.
         private static void NativeRegister()
         {
         }
@@ -52,7 +51,7 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
         /// Registers the native plugin with its default adapter. A repeat call
         /// replaces the native plugin and discards its state.
         /// </summary>
-        public static void Register()
+        internal static void Register()
         {
             NativeRegister();
         }

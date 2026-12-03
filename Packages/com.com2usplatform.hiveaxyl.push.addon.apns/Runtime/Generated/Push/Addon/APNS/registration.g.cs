@@ -16,27 +16,26 @@ namespace Hive.Axyl.Push.Addon.APNS
     /// <summary>
     /// Registers the native <c>ApnsService</c> plugin with Core's bridge
     /// dispatcher so <see cref="IApnsServiceBridge"/> calls reach the native
-    /// implementation. Called automatically when the SDK plugin that wraps this
-    /// service is created, including through its <c>HiveBootstrap</c> builder
-    /// registration, so there is no need to call <see cref="Register()"/> yourself.
-    /// A repeat call replaces the native plugin with a new instance and discards
-    /// its state.
+    /// implementation. The SDK plugin that wraps this service calls it from its
+    /// constructor. A repeat call replaces the native plugin with a new instance
+    /// and discards its state.
     /// </summary>
-    public static class ApnsService
+    internal static class ApnsService
     {
         private const string RegisterSymbol = "Hive_Axyl_ApnsService_Register";
 
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal", EntryPoint = RegisterSymbol)]
         private static extern void NativeRegister();
-#elif UNITY_STANDALONE_OSX
+#elif UNITY_STANDALONE_OSX && !UNITY_EDITOR
         [DllImport("HiveAxylPushAddonAPNS", EntryPoint = RegisterSymbol)]
         private static extern void NativeRegister();
 #else
-        // This service has no native plugin for this build platform:
-        // registration is a no-op so Register() compiles without binding a
-        // native symbol the platform never ships. Bridge calls return a Failure
-        // result because no native plugin is registered.
+        // This service has no native plugin for this build platform, and the
+        // Editor never registers one: registration is a no-op so Register()
+        // compiles without binding a native symbol the platform never ships.
+        // Bridge calls return a Failure result because no native plugin is
+        // registered.
         private static void NativeRegister()
         {
         }
@@ -46,7 +45,7 @@ namespace Hive.Axyl.Push.Addon.APNS
         /// Registers the native plugin with its default adapter. A repeat call
         /// replaces the native plugin and discards its state.
         /// </summary>
-        public static void Register()
+        internal static void Register()
         {
             NativeRegister();
         }

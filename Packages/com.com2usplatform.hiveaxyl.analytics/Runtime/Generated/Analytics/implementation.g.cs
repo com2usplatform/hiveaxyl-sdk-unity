@@ -37,6 +37,17 @@ namespace Hive.Axyl.Analytics
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new AnalyticsCollectClientLogResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var url = $"{m_baseUrl}/analytics/v1/recv";
             var httpRequest = new HttpRequest(HiveHttpMethod.Post, url);
             httpRequest.Headers["Content-Type"] = "application/json";
@@ -72,7 +83,25 @@ namespace Hive.Axyl.Analytics
             switch (parsed.Kind)
             {
                 case ParsedResponse.ResponseKind.Success:
-                    return new AnalyticsCollectClientLogResult.Success(parsed.Body);
+                {
+                    try
+                    {
+                        var __r = new JsonReader(parsed.Body ?? "{}");
+                        __r.Read();
+                        var __data = LogCollectAcceptedResponseData.FromJson(__r);
+                        return new AnalyticsCollectClientLogResult.Success(__data, parsed.Body);
+                    }
+                    catch (Exception __ex)
+                    {
+                        // The 2xx response is untrusted server input: any deserialization
+                        // failure (malformed JSON body, a missing/unparseable response
+                        // header, numeric overflow, a oneOf discriminator mismatch) must
+                        // surface as a typed failure, not throw out of the capability.
+                        return new AnalyticsCollectClientLogResult.Failure(
+                            new HiveError(HiveErrorCode.Internal, "Malformed success response: " + __ex.Message),
+                            parsed.Body);
+                    }
+                }
                 case ParsedResponse.ResponseKind.Outcome:
                     switch (parsed.OutcomeCode)
                     {
@@ -91,11 +120,11 @@ namespace Hive.Axyl.Analytics
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new AnalyticsCollectClientLogResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

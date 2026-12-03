@@ -18,25 +18,107 @@ namespace Hive.Axyl.Auth
     {
         Unspecified = 0,
         S256 = 1,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="CodeChallengeMethodValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="CodeChallengeMethod"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="CodeChallengeMethod"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="CodeChallengeMethod.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="CodeChallengeMethod"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct CodeChallengeMethodValue : System.IEquatable<CodeChallengeMethodValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public CodeChallengeMethodValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = CodeChallengeMethodWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="CodeChallengeMethod.Unrecognized"/> when it names none, or
+        /// <see cref="CodeChallengeMethod.Unspecified"/> when there is no value.</summary>
+        public CodeChallengeMethod Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="CodeChallengeMethod.Unspecified"/>,
+        /// <see cref="CodeChallengeMethod.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator CodeChallengeMethodValue(CodeChallengeMethod kind)
+        {
+            var wire = CodeChallengeMethodWire.ToWire(kind);
+            return wire == null ? default : new CodeChallengeMethodValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(CodeChallengeMethodValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(CodeChallengeMethod kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is CodeChallengeMethodValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(CodeChallengeMethodValue left, CodeChallengeMethodValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(CodeChallengeMethodValue left, CodeChallengeMethodValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(CodeChallengeMethodValue left, CodeChallengeMethod right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(CodeChallengeMethodValue left, CodeChallengeMethod right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(CodeChallengeMethod left, CodeChallengeMethodValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(CodeChallengeMethod left, CodeChallengeMethodValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="CodeChallengeMethod"/> values to and
+    /// from their server strings.</summary>
     internal static class CodeChallengeMethodWire
     {
-        public static string ToWire(CodeChallengeMethod value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(CodeChallengeMethod kind) => kind switch
         {
-            CodeChallengeMethod.Unspecified => "CODE_CHALLENGE_METHOD_UNSPECIFIED",
             CodeChallengeMethod.S256 => "S256",
-            _ => "",
+            _ => null,
         };
 
-        public static CodeChallengeMethod FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="CodeChallengeMethod.Unrecognized"/>.</summary>
+        public static CodeChallengeMethod KindOf(string wire) => wire switch
         {
-            "CODE_CHALLENGE_METHOD_UNSPECIFIED" => CodeChallengeMethod.Unspecified,
             "S256" => CodeChallengeMethod.S256,
-            _ => CodeChallengeMethod.Unspecified,
+            _ => CodeChallengeMethod.Unrecognized,
         };
     }
 
@@ -54,16 +136,97 @@ namespace Hive.Axyl.Auth
         X = 6,
         Username = 7,
         CustomProvider = 8,
+
+        /// <summary>A value this SDK version does not define. The string the
+        /// server sent is in <see cref="ProviderValue.Value"/>.</summary>
+        Unrecognized = -1,
     }
 
-    /// <summary>JSON wire conversion for <see cref="Provider"/>: a
-    /// string-valued enum serializes as its wire STRING (the declared enum value), not
-    /// the ordinal, and must round-trip as that string.</summary>
+    /// <summary>A <see cref="Provider"/> value as the server string it
+    /// travels as. <see cref="Value"/> keeps the string unchanged, including one
+    /// this SDK version does not define, and <see cref="Kind"/> tells which
+    /// defined value it is.</summary>
+    /// <remarks>The default value holds no value: <see cref="Value"/> is null and
+    /// <see cref="Kind"/> is <see cref="Provider.Unspecified"/>. A request
+    /// holding it fails with <c>INVALID_ARGUMENT</c> before it is sent. Two values
+    /// compare by <see cref="Value"/>; a value and a <see cref="Provider"/>
+    /// compare by <see cref="Kind"/>.</remarks>
+    public readonly struct ProviderValue : System.IEquatable<ProviderValue>
+    {
+        /// <summary>Creates a value holding <paramref name="value"/> as the server
+        /// string. Use it to send a value this SDK version does not define
+        /// yet.</summary>
+        /// <param name="value">The server string, sent unchanged.</param>
+        /// <exception cref="System.ArgumentNullException"><paramref name="value"/> is null.</exception>
+        public ProviderValue(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+            Kind = ProviderWire.KindOf(value);
+        }
+
+        /// <summary>The server string, or null when there is no value.</summary>
+        public string? Value { get; }
+
+        /// <summary>The defined value <see cref="Value"/> names,
+        /// <see cref="Provider.Unrecognized"/> when it names none, or
+        /// <see cref="Provider.Unspecified"/> when there is no value.</summary>
+        public Provider Kind { get; }
+
+        /// <summary>Converts a defined value to the value holding its server
+        /// string. <see cref="Provider.Unspecified"/>,
+        /// <see cref="Provider.Unrecognized"/> and undefined numbers have
+        /// no server string and become a value with no value.</summary>
+        /// <param name="kind">The defined value to convert.</param>
+        public static implicit operator ProviderValue(Provider kind)
+        {
+            var wire = ProviderWire.ToWire(kind);
+            return wire == null ? default : new ProviderValue(wire);
+        }
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        /// <param name="other">The value to compare with.</param>
+        public bool Equals(ProviderValue other) => string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        /// <summary>Compares <see cref="Kind"/> with <paramref name="kind"/>.</summary>
+        /// <param name="kind">The enum value to compare with.</param>
+        public bool Equals(Provider kind) => Kind == kind;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is ProviderValue other && Equals(other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value == null ? 0 : System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>Returns the server string, or an empty string when there is no value.</summary>
+        public override string ToString() => Value ?? string.Empty;
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator ==(ProviderValue left, ProviderValue right) => left.Equals(right);
+
+        /// <summary>Compares the server strings, case-sensitively.</summary>
+        public static bool operator !=(ProviderValue left, ProviderValue right) => !left.Equals(right);
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator ==(ProviderValue left, Provider right) => left.Kind == right;
+
+        /// <summary>Compares <see cref="Kind"/> with an enum value.</summary>
+        public static bool operator !=(ProviderValue left, Provider right) => left.Kind != right;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator ==(Provider left, ProviderValue right) => left == right.Kind;
+
+        /// <summary>Compares an enum value with <see cref="Kind"/>.</summary>
+        public static bool operator !=(Provider left, ProviderValue right) => left != right.Kind;
+    }
+
+    /// <summary>Maps the server-defined <see cref="Provider"/> values to and
+    /// from their server strings.</summary>
     internal static class ProviderWire
     {
-        public static string ToWire(Provider value) => value switch
+        /// <summary>The server string of a defined value, or null for a value with
+        /// no server string.</summary>
+        public static string? ToWire(Provider kind) => kind switch
         {
-            Provider.Unspecified => "PROVIDER_UNSPECIFIED",
             Provider.Guest => "GUEST",
             Provider.Google => "GOOGLE",
             Provider.SigninApple => "SIGNIN_APPLE",
@@ -72,12 +235,13 @@ namespace Hive.Axyl.Auth
             Provider.X => "X",
             Provider.Username => "USERNAME",
             Provider.CustomProvider => "CUSTOM_PROVIDER",
-            _ => "",
+            _ => null,
         };
 
-        public static Provider FromWire(string wire) => wire switch
+        /// <summary>The defined value <paramref name="wire"/> names, or
+        /// <see cref="Provider.Unrecognized"/>.</summary>
+        public static Provider KindOf(string wire) => wire switch
         {
-            "PROVIDER_UNSPECIFIED" => Provider.Unspecified,
             "GUEST" => Provider.Guest,
             "GOOGLE" => Provider.Google,
             "SIGNIN_APPLE" => Provider.SigninApple,
@@ -86,7 +250,7 @@ namespace Hive.Axyl.Auth
             "X" => Provider.X,
             "USERNAME" => Provider.Username,
             "CUSTOM_PROVIDER" => Provider.CustomProvider,
-            _ => Provider.Unspecified,
+            _ => Provider.Unrecognized,
         };
     }
 }

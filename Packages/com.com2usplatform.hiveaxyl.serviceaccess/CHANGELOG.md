@@ -4,8 +4,17 @@ All notable changes to this package will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - 2026-09-29
+## [2.0.0] - 2026-12-03
 
+### Added
+
+- Show the validation conditions the server API declares for a field in its generated doc comment and in the API reference, as a fixed phrase followed by the original keyword, such as `at least 1 (minimum: 1)`.
+
+### Fixed
+
+- Include property descriptions that were missing from the doc comments of some generated fields and from the API reference.
+
+## [1.0.0] - 2026-09-29
 
 ### Added
 

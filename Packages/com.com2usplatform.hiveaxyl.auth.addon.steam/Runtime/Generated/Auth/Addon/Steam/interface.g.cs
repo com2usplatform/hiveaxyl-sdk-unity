@@ -20,7 +20,7 @@ namespace Hive.Axyl.Auth.Addon.Steam
     /// authentication ticket for server-side Steam identity verification on Windows
     /// and macOS.
     /// </summary>
-    public partial interface ISteamServiceBridge
+    internal partial interface ISteamServiceBridge
     {
         /// <summary>
         /// `ISteamUser::GetAuthTicketForWebApi(identity)` wrapper. Acquires an

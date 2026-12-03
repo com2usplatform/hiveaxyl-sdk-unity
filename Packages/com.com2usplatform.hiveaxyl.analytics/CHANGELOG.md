@@ -4,6 +4,22 @@ All notable changes to this package will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-03
+
+### Changed
+
+- `ClientLogEventIdentifierProvider` fields now use `ClientLogEventIdentifierProviderValue`, which keeps a string this SDK version does not define as the new `Unrecognized` member with its original text and sends it back unchanged. Assigning a member and comparing with `==` still compile, but a `switch` on the field or passing it where the enum type is expected no longer compiles. Setting `IdentifierProvider` to `Unspecified` now fails the request with `InvalidArgument` before it is sent, instead of sending a placeholder.
+
+### Removed
+
+- The `AnalyticsCollectClientLogResult.Success` constructor that takes no payload. `Success(LogCollectAcceptedResponseData, string?)` is now its only constructor. `Success(null)` still compiles, but the `null` now goes to `data` instead of `rawResponse`, so `Data` is null.
+
+### Fixed
+
+- Deliver the response `meta` of `CollectClientLogAsync`: its `Success` now carries a data type holding `meta`.
+- `ClientLogEvent` no longer writes an `AdditionalProperties` entry whose key is a declared property, even when that property is `null`, so the key is sent at most once, with the declared property's value. Before, every entry was written, so the key appeared twice when the declared property was also set.
+- Include property descriptions that were missing from the doc comments of some generated fields and from the API reference.
+
 ## [1.0.0] - 2026-09-29
 
 ### Added

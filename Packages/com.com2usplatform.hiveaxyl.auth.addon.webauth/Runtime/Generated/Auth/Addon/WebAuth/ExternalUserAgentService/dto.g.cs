@@ -18,24 +18,27 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Auth.Addon.WebAuth
 {
     /// <summary>
-    /// Request for `Open`.
+    /// Request for `OpenAsync`.
     /// </summary>
     [Serializable]
     public partial class OpenRequest
     {
         /// <summary>
         /// Authorization URL to open in the external user-agent. Built by the App /
-        /// Auth capability and must be non-empty. An empty URL is API misuse and is
-        /// rejected with `ArgumentException`.
+        /// Auth capability and must be non-empty. An empty URL is API misuse.
         /// </summary>
         public string Url { get; set; } = string.Empty;
 
         /// <summary>
-        /// Redirect URI expected from the OAuth provider. Used to configure the
-        /// platform session, such as the `ASWebAuthenticationSession` callback scheme,
-        /// Android intent-filter scheme, Windows loopback port, or WebGL message
-        /// origin. Must be non-empty. An empty value is API misuse and is rejected
-        /// with `ArgumentException`.
+        /// Final callback address the app receives. When the login goes through the
+        /// Hive Axyl relay URL, the authorization URL carries the relay URL and this
+        /// field carries the app callback address. Configures the platform session:
+        /// the `ASWebAuthenticationSession` callback scheme, the WebGL message
+        /// origin, and on Windows the loopback listener, where a value other than the
+        /// URI reserved by `AllocateLoopbackRedirectUri` fails with
+        /// `HiveErrorCode.FailedPrecondition`. Android takes its callback scheme from
+        /// the manifest at build time, not from this field. Must be non-empty. An
+        /// empty value is API misuse.
         /// </summary>
         public string RedirectUri { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -81,7 +84,7 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     }
 
     /// <summary>
-    /// Success payload for `Open`.
+    /// Success payload for `OpenAsync`.
     /// </summary>
     [Serializable]
     public partial class OpenResponse
@@ -95,7 +98,7 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
         public string CallbackUrl { get; set; } = string.Empty;
 
         /// <summary>
-        /// Query parameters parsed from `CallbackUrl`, for example `code` and
+        /// Query parameters parsed from `callback_url`, for example `code` and
         /// `state`. Domain interpretation, including provider-reported errors such as
         /// `error=access_denied`, is the consumer's responsibility. Sensitive: may
         /// carry the OAuth code, state, or provider token.
@@ -146,10 +149,15 @@ namespace Hive.Axyl.Auth.Addon.WebAuth
     /// <summary>
     /// Opens the authorization URL in the external user-agent session and waits
     /// for the platform redirect callback. Returns the raw callback URL and parsed
-    /// query parameters on success, `UserCanceled` when the user dismisses the OS
-    /// UI, and failure when the request is invalid, another session is already in
-    /// flight, the operation is canceled programmatically, the platform is
-    /// unsupported, or the native callback cannot be processed.
+    /// query parameters on success, `UserCanceled` when the platform detects that
+    /// the user closed the window or cancelled, and failure when the request is
+    /// invalid, another session is already in flight, the operation is canceled
+    /// programmatically, the platform is unsupported, or the native callback
+    /// cannot be processed. On Windows the SDK cannot detect that the user closed
+    /// the external browser, so the call keeps waiting; when the app cancels it,
+    /// the call fails with `HiveErrorCode.Cancelled`. Only one session may run at
+    /// a time: a concurrent call fails with `HiveErrorCode.FailedPrecondition`
+    /// without disturbing the active session.
     /// </summary>
     public abstract partial class ExternalUserAgentServiceOpenResult : AxylResultBase
     {

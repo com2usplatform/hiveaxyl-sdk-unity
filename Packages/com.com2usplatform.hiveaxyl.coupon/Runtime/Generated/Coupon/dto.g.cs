@@ -25,6 +25,8 @@ namespace Hive.Axyl.Coupon
     {
         /// <summary>
         /// Coupon code (8-20 alphanumeric characters). A hyphen typed for readability (e.g. `1234-ABCD`) is stripped by the server before validation, so it may be sent as-is. The code is case-insensitive.
+        ///
+        /// Server API constraints: at least 8 characters, at most 20 characters, regular expression `^[A-Za-z0-9-]{8,20}$` (`minLength: 8`, `maxLength: 20`, `pattern: ^[A-Za-z0-9-]{8,20}$`).
         /// </summary>
         public string CouponCode { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -69,6 +71,9 @@ namespace Hive.Axyl.Coupon
     [Serializable]
     public partial class CouponRedeemResponseWrapperResponseData
     {
+        /// <summary>
+        /// Mail receipt id
+        /// </summary>
         public string MailId { get; set; } = string.Empty;
 
         public string? Meta { get; set; } = null;
@@ -129,6 +134,56 @@ namespace Hive.Axyl.Coupon
 
     }
 
+    public interface ICouponAccountLimitExceededOutcome
+    {
+        string Code => "coupon_account_limit_exceeded";
+    }
+
+    public interface ICouponAlreadyUsedOutcome
+    {
+        string Code => "coupon_already_used";
+    }
+
+    public interface ICouponBeforeStartOutcome
+    {
+        string Code => "coupon_before_start";
+    }
+
+    public interface ICouponCodeInvalidFormatOutcome
+    {
+        string Code => "coupon_code_invalid_format";
+    }
+
+    public interface ICouponCodeNotFoundOutcome
+    {
+        string Code => "coupon_code_not_found";
+    }
+
+    public interface ICouponDisabledOutcome
+    {
+        string Code => "coupon_disabled";
+    }
+
+    public interface ICouponExpiredOutcome
+    {
+        string Code => "coupon_expired";
+    }
+
+    public interface ICouponGroupLimitExceededOutcome
+    {
+        string Code => "coupon_group_limit_exceeded";
+    }
+
+    public interface ICouponResourceNotFoundOutcome
+    {
+        string Code => "coupon_resource_not_found";
+    }
+
+    public interface ICouponTotalLimitExceededOutcome
+    {
+        string Code => "coupon_total_limit_exceeded";
+    }
+
     /// <summary>
     /// Redeem a coupon
     /// </summary>
@@ -154,7 +209,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_account_limit_exceeded</c>.</remarks>
-        public sealed class CouponAccountLimitExceeded : CouponRedeemCouponResult
+        public sealed class CouponAccountLimitExceeded : CouponRedeemCouponResult, ICouponAccountLimitExceededOutcome
         {
             public CouponAccountLimitExceeded(string? rawResponse = null)
                 : base(rawResponse)
@@ -163,7 +218,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_already_used</c>.</remarks>
-        public sealed class CouponAlreadyUsed : CouponRedeemCouponResult
+        public sealed class CouponAlreadyUsed : CouponRedeemCouponResult, ICouponAlreadyUsedOutcome
         {
             public CouponAlreadyUsed(string? rawResponse = null)
                 : base(rawResponse)
@@ -172,7 +227,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_before_start</c>.</remarks>
-        public sealed class CouponBeforeStart : CouponRedeemCouponResult
+        public sealed class CouponBeforeStart : CouponRedeemCouponResult, ICouponBeforeStartOutcome
         {
             public CouponBeforeStart(string? rawResponse = null)
                 : base(rawResponse)
@@ -181,7 +236,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_code_invalid_format</c>.</remarks>
-        public sealed class CouponCodeInvalidFormat : CouponRedeemCouponResult
+        public sealed class CouponCodeInvalidFormat : CouponRedeemCouponResult, ICouponCodeInvalidFormatOutcome
         {
             public CouponCodeInvalidFormat(string? rawResponse = null)
                 : base(rawResponse)
@@ -190,7 +245,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_code_not_found</c>.</remarks>
-        public sealed class CouponCodeNotFound : CouponRedeemCouponResult
+        public sealed class CouponCodeNotFound : CouponRedeemCouponResult, ICouponCodeNotFoundOutcome
         {
             public CouponCodeNotFound(string? rawResponse = null)
                 : base(rawResponse)
@@ -199,7 +254,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_disabled</c>.</remarks>
-        public sealed class CouponDisabled : CouponRedeemCouponResult
+        public sealed class CouponDisabled : CouponRedeemCouponResult, ICouponDisabledOutcome
         {
             public CouponDisabled(string? rawResponse = null)
                 : base(rawResponse)
@@ -208,7 +263,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_expired</c>.</remarks>
-        public sealed class CouponExpired : CouponRedeemCouponResult
+        public sealed class CouponExpired : CouponRedeemCouponResult, ICouponExpiredOutcome
         {
             public CouponExpired(string? rawResponse = null)
                 : base(rawResponse)
@@ -217,7 +272,7 @@ namespace Hive.Axyl.Coupon
             }
         }
         /// <remarks>Maps to wire outcome code <c>coupon_group_limit_exceeded</c>.</remarks>
-        public sealed class CouponGroupLimitExceeded : CouponRedeemCouponResult
+        public sealed class CouponGroupLimitExceeded : CouponRedeemCouponResult, ICouponGroupLimitExceededOutcome
         {
             public CouponGroupLimitExceeded(string? rawResponse = null)
                 : base(rawResponse)
@@ -225,8 +280,17 @@ namespace Hive.Axyl.Coupon
                 SetOutcome();
             }
         }
+        /// <remarks>Maps to wire outcome code <c>coupon_resource_not_found</c>.</remarks>
+        public sealed class CouponResourceNotFound : CouponRedeemCouponResult, ICouponResourceNotFoundOutcome
+        {
+            public CouponResourceNotFound(string? rawResponse = null)
+                : base(rawResponse)
+            {
+                SetOutcome();
+            }
+        }
         /// <remarks>Maps to wire outcome code <c>coupon_total_limit_exceeded</c>.</remarks>
-        public sealed class CouponTotalLimitExceeded : CouponRedeemCouponResult
+        public sealed class CouponTotalLimitExceeded : CouponRedeemCouponResult, ICouponTotalLimitExceededOutcome
         {
             public CouponTotalLimitExceeded(string? rawResponse = null)
                 : base(rawResponse)

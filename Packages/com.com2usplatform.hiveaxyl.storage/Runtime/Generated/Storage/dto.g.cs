@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Storage
 {
     /// <summary>
-    /// Request for Clear.
+    /// Request for `ClearAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageClearRequest
@@ -60,7 +60,7 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Success payload for Clear.
+    /// Success payload for `ClearAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageClearResponse
@@ -102,14 +102,13 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Request for Delete.
+    /// Request for `DeleteAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageDeleteRequest
     {
         /// <summary>
-        /// Identifier of the entry to delete. Must be a non-empty string of 1 to 256
-        /// characters.
+        /// Identifier of the entry to delete, 1 to 256 UTF-16 code units long.
         /// </summary>
         public string Key { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -149,10 +148,36 @@ namespace Hive.Axyl.Storage
             return FromJson(r);
         }
 
+        /// <summary>
+        /// Throws when a field breaks a limit documented on it. The SDK calls this
+        /// before the request is sent.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">A field this request requires is <c>null</c>.</exception>
+        /// <exception cref="ArgumentException">A field is shorter or longer than its documented limit.</exception>
+        internal void ThrowIfInvalid()
+        {
+            if (Key == null)
+            {
+                throw new ArgumentNullException("request", "request.Key is required.");
+            }
+
+            if (Key.Length < 1)
+            {
+                throw new ArgumentException(
+                    "request.Key must not be empty.", "request");
+            }
+
+            if (Key.Length > 256)
+            {
+                throw new ArgumentException(
+                    "request.Key must be at most 256 UTF-16 code units long.", "request");
+            }
+        }
+
     }
 
     /// <summary>
-    /// Success payload for Delete.
+    /// Success payload for `DeleteAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageDeleteResponse
@@ -194,14 +219,13 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Request for Load.
+    /// Request for `LoadAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageLoadRequest
     {
         /// <summary>
-        /// Identifier of the entry to load. Must be a non-empty string of 1 to 256
-        /// characters.
+        /// Identifier of the entry to load, 1 to 256 UTF-16 code units long.
         /// </summary>
         public string Key { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -239,6 +263,32 @@ namespace Hive.Axyl.Storage
             var r = new JsonReader(json);
             r.Read();
             return FromJson(r);
+        }
+
+        /// <summary>
+        /// Throws when a field breaks a limit documented on it. The SDK calls this
+        /// before the request is sent.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">A field this request requires is <c>null</c>.</exception>
+        /// <exception cref="ArgumentException">A field is shorter or longer than its documented limit.</exception>
+        internal void ThrowIfInvalid()
+        {
+            if (Key == null)
+            {
+                throw new ArgumentNullException("request", "request.Key is required.");
+            }
+
+            if (Key.Length < 1)
+            {
+                throw new ArgumentException(
+                    "request.Key must not be empty.", "request");
+            }
+
+            if (Key.Length > 256)
+            {
+                throw new ArgumentException(
+                    "request.Key must be at most 256 UTF-16 code units long.", "request");
+            }
         }
 
     }
@@ -295,21 +345,21 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Request for Save.
+    /// Request for `SaveAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageSaveRequest
     {
         /// <summary>
-        /// Identifier the value is stored under. Must be a non-empty string of 1 to
-        /// 256 characters. An existing entry with the same key is overwritten.
+        /// Identifier the value is stored under, 1 to 256 UTF-16 code units long.
+        /// An existing entry with the same key is overwritten.
         /// </summary>
         public string Key { get; set; } = string.Empty;
 
         /// <summary>
         /// Value to store under `key`. Persisted encrypted at rest and treated as
-        /// sensitive. An empty string is stored as-is and read back as an empty
-        /// value.
+        /// sensitive. Required; an empty string is stored as-is and read back as an
+        /// empty value.
         /// </summary>
         public string Value { get; set; } = string.Empty;
         /// <summary>Serializes this instance into <paramref name="w"/> as a JSON object.</summary>
@@ -352,10 +402,41 @@ namespace Hive.Axyl.Storage
             return FromJson(r);
         }
 
+        /// <summary>
+        /// Throws when a field breaks a limit documented on it. The SDK calls this
+        /// before the request is sent.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">A field this request requires is <c>null</c>.</exception>
+        /// <exception cref="ArgumentException">A field is shorter or longer than its documented limit.</exception>
+        internal void ThrowIfInvalid()
+        {
+            if (Key == null)
+            {
+                throw new ArgumentNullException("request", "request.Key is required.");
+            }
+
+            if (Key.Length < 1)
+            {
+                throw new ArgumentException(
+                    "request.Key must not be empty.", "request");
+            }
+
+            if (Key.Length > 256)
+            {
+                throw new ArgumentException(
+                    "request.Key must be at most 256 UTF-16 code units long.", "request");
+            }
+
+            if (Value == null)
+            {
+                throw new ArgumentNullException("request", "request.Value is required.");
+            }
+        }
+
     }
 
     /// <summary>
-    /// Success payload for Save.
+    /// Success payload for `SaveAsync`.
     /// </summary>
     [Serializable]
     public partial class SecureStorageSaveResponse
@@ -397,7 +478,7 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Stored data can no longer be decrypted; recovery requires clearing the store and re-acquiring the data.
+    /// Stored data can no longer be decrypted. How to recover depends on the operation that reported it.
     /// </summary>
     public interface IDataCorruptedOutcome
     {
@@ -405,7 +486,7 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// The platform refused access to the secure store. Stored data is presumed intact.
+    /// The platform refused access to the secure store. Stored data is presumed intact, so clearing the store to recover would destroy still-valid data.
     /// </summary>
     public interface IAccessDeniedOutcome
     {
@@ -417,9 +498,10 @@ namespace Hive.Axyl.Storage
     /// overwriting any existing entry for that key. Succeeds once the entry is
     /// persisted. `AccessDenied` occurs when the platform refuses access to the
     /// secure store; `DataCorrupted` occurs when the store's encryption material
-    /// is corrupt so the value cannot be encrypted and persisted. Not every
-    /// platform can produce `DataCorrupted` here — backends that only decrypt
-    /// stored data on load report corruption there instead.
+    /// is corrupt so the value cannot be encrypted and persisted. The whole store
+    /// is corrupt then, so clear it with `Clear` and, once that succeeds, save the
+    /// values already in hand again. Not every platform can produce `DataCorrupted` here — backends that
+    /// only decrypt stored data on load report corruption there instead.
     /// </summary>
     public abstract partial class SecureStorageSaveResult : AxylResultBase
     {
@@ -443,7 +525,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// Stored data can no longer be decrypted; recovery requires clearing the store and re-acquiring the data.
+        /// Stored data can no longer be decrypted. How to recover depends on the operation that reported it.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>data_corrupted</c>.</remarks>
         public sealed class DataCorrupted : SecureStorageSaveResult, IDataCorruptedOutcome
@@ -455,7 +537,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// The platform refused access to the secure store. Stored data is presumed intact.
+        /// The platform refused access to the secure store. Stored data is presumed intact, so clearing the store to recover would destroy still-valid data.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>access_denied</c>.</remarks>
         public sealed class AccessDenied : SecureStorageSaveResult, IAccessDeniedOutcome
@@ -507,7 +589,10 @@ namespace Hive.Axyl.Storage
     /// decrypted value, or an absent value when no entry exists for that key.
     /// `AccessDenied` occurs when the platform refuses access to the secure
     /// store; `DataCorrupted` occurs when the stored entry can no longer be
-    /// decrypted.
+    /// decrypted. Delete only that entry and re-acquire its data: other entries
+    /// may still be intact, so clearing the store would destroy them. If that
+    /// delete also reports `DataCorrupted`, the whole store is corrupt; clear it
+    /// with `Clear`.
     /// </summary>
     public abstract partial class SecureStorageLoadResult : AxylResultBase
     {
@@ -531,7 +616,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// Stored data can no longer be decrypted; recovery requires clearing the store and re-acquiring the data.
+        /// Stored data can no longer be decrypted. How to recover depends on the operation that reported it.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>data_corrupted</c>.</remarks>
         public sealed class DataCorrupted : SecureStorageLoadResult, IDataCorruptedOutcome
@@ -543,7 +628,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// The platform refused access to the secure store. Stored data is presumed intact.
+        /// The platform refused access to the secure store. Stored data is presumed intact, so clearing the store to recover would destroy still-valid data.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>access_denied</c>.</remarks>
         public sealed class AccessDenied : SecureStorageLoadResult, IAccessDeniedOutcome
@@ -594,9 +679,10 @@ namespace Hive.Axyl.Storage
     /// Deletes the entry stored under `key`. Succeeds whether or not an entry
     /// existed, so deleting a missing key is not an error. `AccessDenied` occurs
     /// when the platform refuses access to the secure store; `DataCorrupted`
-    /// occurs when the store contents can no longer be decrypted. Not every
-    /// platform can produce `DataCorrupted` here — backends that only decrypt
-    /// stored data on load report corruption there instead.
+    /// occurs when the store contents can no longer be decrypted. The whole store
+    /// is corrupt then, so recover by clearing it with `Clear` and re-acquiring the
+    /// data. Not every platform can produce `DataCorrupted` here — backends that
+    /// only decrypt stored data on load report corruption there instead.
     /// </summary>
     public abstract partial class SecureStorageDeleteResult : AxylResultBase
     {
@@ -620,7 +706,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// Stored data can no longer be decrypted; recovery requires clearing the store and re-acquiring the data.
+        /// Stored data can no longer be decrypted. How to recover depends on the operation that reported it.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>data_corrupted</c>.</remarks>
         public sealed class DataCorrupted : SecureStorageDeleteResult, IDataCorruptedOutcome
@@ -632,7 +718,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// The platform refused access to the secure store. Stored data is presumed intact.
+        /// The platform refused access to the secure store. Stored data is presumed intact, so clearing the store to recover would destroy still-valid data.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>access_denied</c>.</remarks>
         public sealed class AccessDenied : SecureStorageDeleteResult, IAccessDeniedOutcome
@@ -680,9 +766,9 @@ namespace Hive.Axyl.Storage
     }
 
     /// <summary>
-    /// Clear is the recovery path from a corrupted store, so it must succeed
-    /// even when stored data is unrecoverable. DataCorrupted is intentionally
-    /// absent from its outcomes.
+    /// Returns the store to an empty state. Clear is the recovery path from a
+    /// corrupted store, so it must succeed even when stored data is
+    /// unrecoverable. `DataCorrupted` is intentionally absent from its outcomes.
     /// </summary>
     public abstract partial class SecureStorageClearResult : AxylResultBase
     {
@@ -706,7 +792,7 @@ namespace Hive.Axyl.Storage
             }
         }
         /// <summary>
-        /// The platform refused access to the secure store. Stored data is presumed intact.
+        /// The platform refused access to the secure store. Stored data is presumed intact, so clearing the store to recover would destroy still-valid data.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>access_denied</c>.</remarks>
         public sealed class AccessDenied : SecureStorageClearResult, IAccessDeniedOutcome

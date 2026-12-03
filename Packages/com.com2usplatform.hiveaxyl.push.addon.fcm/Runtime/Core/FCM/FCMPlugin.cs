@@ -23,9 +23,9 @@ namespace Hive.Axyl.Push.Addon.FCM
     /// The plugin takes its <see cref="INativeBridge"/> by injection — the
     /// generated <c>AddFCM</c> registration resolves it from the registry and
     /// passes it in — and uses it to wire the native event subscriptions.
-    /// Register the port via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddFCM())</c>
+    /// Register the Plugin via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddFCM())</c>
     /// and resolve <see cref="IFCMPlugin"/>. On non-Android build targets the
-    /// port stays unregistered, so <c>HiveCore.Resolve</c> throws
+    /// Plugin stays unregistered, so <c>HiveCore.Resolve</c> throws
     /// <see cref="RegistrationNotFoundException"/>.
     /// </para>
     /// <para>
@@ -61,15 +61,14 @@ namespace Hive.Axyl.Push.Addon.FCM
         /// <summary>
         /// Creates an <see cref="FCMPlugin"/> wired to the given
         /// <see cref="INativeBridge"/> for its native event subscriptions.
-        /// Register via <c>HiveBootstrap.Initialize(config, b =&gt; b.AddFCM())</c>
-        /// rather than constructing directly.
+        /// Only the generated <c>AddFCM</c> constructs it.
         /// </summary>
         /// <param name="nativeBridge">The SDK's native bridge.</param>
         // Design note: the generated AddFCM registration passes the bridge that the
         // factory resolves (r.Resolve<INativeBridge>()) eagerly at Register time from
         // the in-progress registry, so construction never touches the not-yet-committed
         // static HiveCore.
-        public FCMPlugin(INativeBridge nativeBridge)
+        internal FCMPlugin(INativeBridge nativeBridge)
             : this(new FcmServiceBridge(), nativeBridge, FcmService.Register)
         {
         }
@@ -83,7 +82,7 @@ namespace Hive.Axyl.Push.Addon.FCM
             try
             {
                 // Register the native FCM plugin with the dispatcher so bridge
-                // calls reach it. Idempotent — safe to construct repeatedly.
+                // calls reach it.
                 registerNative();
             }
             catch (Exception)
@@ -124,16 +123,19 @@ namespace Hive.Axyl.Push.Addon.FCM
         }
 
         /// <inheritdoc />
-        public Task<FcmServiceGetTokenResult> GetTokenAsync(CancellationToken ct = default)
-            => m_bridge.GetTokenAsync(new GetTokenRequest(), Context(ct));
+        public Task<FcmServiceGetTokenResult> GetTokenAsync(
+            GetTokenRequest request, CancellationToken ct = default)
+            => m_bridge.GetTokenAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<FcmServiceDeleteTokenResult> DeleteTokenAsync(CancellationToken ct = default)
-            => m_bridge.DeleteTokenAsync(new DeleteTokenRequest(), Context(ct));
+        public Task<FcmServiceDeleteTokenResult> DeleteTokenAsync(
+            DeleteTokenRequest request, CancellationToken ct = default)
+            => m_bridge.DeleteTokenAsync(Required(request), Context(ct));
 
         /// <inheritdoc />
-        public Task<FcmServiceGetColdStartMessageResult> GetColdStartMessageAsync(CancellationToken ct = default)
-            => m_bridge.GetColdStartMessageAsync(new GetColdStartMessageRequest(), Context(ct));
+        public Task<FcmServiceGetColdStartMessageResult> GetColdStartMessageAsync(
+            GetColdStartMessageRequest request, CancellationToken ct = default)
+            => m_bridge.GetColdStartMessageAsync(Required(request), Context(ct));
 
         public void Dispose()
         {
@@ -148,6 +150,9 @@ namespace Hive.Axyl.Push.Addon.FCM
 
         private static BridgeCallContext Context(CancellationToken ct)
             => new BridgeCallContext { Token = ct };
+
+        private static T Required<T>(T request) where T : class
+            => request ?? throw new ArgumentNullException(nameof(request));
 
         private void OnNativeTokenRefreshed(string json)
         {
@@ -215,7 +220,9 @@ namespace Hive.Axyl.Push.Addon.FCM
 
         // Parses the raw FcmRemoteMessage from the OnNotificationReceived event
         // payload using the generated DTO codec. Returns null on a malformed
-        // payload (defensive, as above).
+        // payload (defensive, as above), including a sentTime outside what
+        // DateTimeOffset holds: an event has no caller to report an error to, so
+        // that message is dropped.
         private static FcmRemoteMessage? ParseNotificationEvent(string json)
         {
             try

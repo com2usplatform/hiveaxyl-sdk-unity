@@ -21,8 +21,8 @@ namespace Hive.Axyl.Push.Addon.AppleNotification
     /// </para>
     /// </summary>
     // Design note: hand-written rather than generated, and shaped to match the APNs
-    // sibling's ApnsNotificationOpened — the event channels are not request/response RPCs,
-    // so neither they nor their payloads are modeled in the proto.
+    // sibling's ApnsNotificationOpened — the proto declares the event channels and their
+    // payloads, but no C# is generated for them.
     public sealed class LocalNotificationOpened
     {
         /// <summary>

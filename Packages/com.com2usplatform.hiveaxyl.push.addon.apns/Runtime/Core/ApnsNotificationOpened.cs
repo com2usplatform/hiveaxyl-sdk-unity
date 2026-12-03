@@ -20,8 +20,8 @@ namespace Hive.Axyl.Push.Addon.APNS
     /// <c>{"notification": {…}, "actionIdentifier": "…"}</c>.
     /// </para>
     /// </summary>
-    // Design note: hand-written rather than generated — the event channels are not
-    // request/response RPCs, so neither they nor their payloads are modeled in the proto.
+    // Design note: hand-written rather than generated — the proto declares the event
+    // channels and their payloads, but no C# is generated for them.
     public sealed class ApnsNotificationOpened
     {
         /// <summary>

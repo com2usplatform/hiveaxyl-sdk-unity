@@ -37,6 +37,17 @@ namespace Hive.Axyl.Push
                 throw new ArgumentNullException(nameof(request));
             }
 
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PushUpsertTokenResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
+            }
+
             var url = $"{m_baseUrl}/push/v1/tokens";
             var httpRequest = new HttpRequest(HiveHttpMethod.Put, url);
             httpRequest.Headers["Content-Type"] = "application/json";
@@ -95,11 +106,11 @@ namespace Hive.Axyl.Push
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PushUpsertTokenResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -127,6 +138,17 @@ namespace Hive.Axyl.Push
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // An enum value with no server string cannot be sent. It is either an
+            // unset field or a value the server left out of an earlier response,
+            // so it fails as a result rather than throwing.
+            var __valueless = request.FindValuelessEnum();
+            if (__valueless != null)
+            {
+                return new PushPatchTokenLanguageResult.Failure(new HiveError(
+                    HiveErrorCode.InvalidArgument,
+                    "Request field '" + __valueless + "' holds an enum value with no server string to send."));
             }
 
             var url = $"{m_baseUrl}/push/v1/tokens/language";
@@ -187,11 +209,11 @@ namespace Hive.Axyl.Push
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PushPatchTokenLanguageResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -279,11 +301,11 @@ namespace Hive.Axyl.Push
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PushPatchTokenAgreementResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:
@@ -371,11 +393,11 @@ namespace Hive.Axyl.Push
                         case "internal_error":
                         case "service_unavailable":
                             // Declared by this API as common failures, so these are failures
-                            // rather than business results. Every problem+json body carrying a
-                            // `code` reaches this switch, and only the API definition says which
-                            // of the two a given code is. Hence the explicit arms: without them
-                            // a common failure would land on UnknownOutcome and reach the caller
-                            // as an unrecognized business result.
+                            // rather than business results. Every problem+json 4xx other than 429
+                            // that carries a `code` reaches this switch, and only the API
+                            // definition says which of the two a given code is. Hence the explicit
+                            // arms: without them a common failure would land on UnknownOutcome and
+                            // reach the caller as an unrecognized business result.
                             return new PushDetachTokenIdentifierResult.Failure(
                                 ResponseParser.CommonFailure(response.StatusCode, body), body);
                         default:

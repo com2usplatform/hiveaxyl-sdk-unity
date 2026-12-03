@@ -18,7 +18,7 @@ using Hive.Axyl.Core.Serialization;
 namespace Hive.Axyl.Payments.Addon.Steam
 {
     /// <summary>
-    /// Request for `StartCallbackListener`. No parameters.
+    /// Request for `StartCallbackListenerAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class StartCallbackListenerRequest
@@ -60,7 +60,7 @@ namespace Hive.Axyl.Payments.Addon.Steam
     }
 
     /// <summary>
-    /// Success payload for `StartCallbackListener`. Carries no data — registration
+    /// Success payload for `StartCallbackListenerAsync`. Carries no data — registration
     /// either succeeds, returns `AlreadyStarted`, or fails with `HiveError`.
     /// </summary>
     [Serializable]
@@ -103,7 +103,7 @@ namespace Hive.Axyl.Payments.Addon.Steam
     }
 
     /// <summary>
-    /// Request for `StopCallbackListener`. No parameters.
+    /// Request for `StopCallbackListenerAsync`. No parameters.
     /// </summary>
     [Serializable]
     public partial class StopCallbackListenerRequest
@@ -145,7 +145,7 @@ namespace Hive.Axyl.Payments.Addon.Steam
     }
 
     /// <summary>
-    /// Success payload for `StopCallbackListener`. Carries no data.
+    /// Success payload for `StopCallbackListenerAsync`. Carries no data.
     /// </summary>
     [Serializable]
     public partial class StopCallbackListenerResponse
@@ -187,13 +187,20 @@ namespace Hive.Axyl.Payments.Addon.Steam
     }
 
     /// <summary>
+    /// The `MicroTxnAuthorizationResponse_t` callback listener is already registered. Re-registration is rejected idempotently.
+    /// </summary>
+    public interface IAlreadyStartedOutcome
+    {
+        string Code => "already_started";
+    }
+
+    /// <summary>
     /// Registers the Steamworks `MicroTxnAuthorizationResponse_t` callback
-    /// listener. Assumes the `com.com2usplatform.hiveaxyl.steamworks`
-    /// infrastructure module's callback dispatcher is running after
-    /// `SteamAPI_Init` succeeds. Returns `AlreadyStarted` when a listener
-    /// is already registered. Failure (`HiveError`) with
-    /// `FAILED_PRECONDITION` and `ExternalCode`
-    /// `STEAMWORKS_NOT_INITIALIZED` means `SteamAPI_Init` has not run.
+    /// listener. Callbacks reach it only when the app has initialized the Steam
+    /// API and runs the Steam callbacks every frame; the addon does neither.
+    /// Returns `AlreadyStarted` when a listener is already registered. Fails with
+    /// `HiveErrorCode.FailedPrecondition` and the external code
+    /// `STEAMWORKS_NOT_INITIALIZED` when the Steam client is not running.
     /// </summary>
     public abstract partial class SteamMicrotransactionsServiceStartCallbackListenerResult : AxylResultBase
     {
@@ -220,7 +227,7 @@ namespace Hive.Axyl.Payments.Addon.Steam
         /// The `MicroTxnAuthorizationResponse_t` callback listener is already registered. Re-registration is rejected idempotently.
         /// </summary>
         /// <remarks>Maps to wire outcome code <c>already_started</c>.</remarks>
-        public sealed class AlreadyStarted : SteamMicrotransactionsServiceStartCallbackListenerResult
+        public sealed class AlreadyStarted : SteamMicrotransactionsServiceStartCallbackListenerResult, IAlreadyStartedOutcome
         {
             public AlreadyStarted(string? rawResponse = null)
                 : base(rawResponse)
@@ -266,7 +273,8 @@ namespace Hive.Axyl.Payments.Addon.Steam
 
     /// <summary>
     /// Unregisters the callback listener. Idempotent: calling when no listener is
-    /// registered is not an error.
+    /// registered is not an error. A cancelled call does not unregister the
+    /// listener.
     /// </summary>
     public abstract partial class SteamMicrotransactionsServiceStopCallbackListenerResult : AxylResultBase
     {

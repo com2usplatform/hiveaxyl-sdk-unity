@@ -14,15 +14,13 @@ using Hive.Axyl.Core;
 namespace Hive.Axyl.Auth
 {
     /// <summary>Registers the Token capability into an <see cref="IHiveBuilder"/>.</summary>
-    public static class TokenRegistration
+    public static partial class TokenRegistration
     {
         /// <summary>Registers <see cref="ITokenService"/> bound to the shared transport and
         /// this capability's production host.</summary>
         public static IHiveBuilder AddToken(this IHiveBuilder builder)
         {
-            builder.Register<ITokenService>(
-                r => new TokenService(r.Resolve<ITransport>(), "https://core-api.hiveaxyl.com"));
-            return builder;
+            return builder.AddToken("https://core-api.hiveaxyl.com");
         }
 
         /// <summary>Registers <see cref="ITokenService"/> bound to the shared
@@ -31,7 +29,12 @@ namespace Hive.Axyl.Auth
         {
             builder.Register<ITokenService>(
                 r => new TokenService(r.Resolve<ITransport>(), baseUrl));
+            OnRegistered(builder, baseUrl);
             return builder;
         }
+
+        // Hand-written code in this package may implement this to add to the
+        // registration; when nothing implements it, the call compiles away.
+        static partial void OnRegistered(IHiveBuilder builder, string baseUrl);
     }
 }
